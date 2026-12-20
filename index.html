@@ -1401,9 +1401,155 @@ section a.gold{text-decoration:none}
       if (s.turn === seat2 && s.phase !== "collect" && s.phase !== "result") schedule();
       else sync();
     }
-    return { start: schedule, move, changed, stop() {
+    return { start: schedule, move, changed, sync, stop() {
       stopped = true;
       clearTimeout(timer2);
+    } };
+  }
+
+  // src/relay.mjs
+  var enc = new TextEncoder();
+  var dec = new TextDecoder();
+  var subtle = crypto.subtle;
+  var b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("/", "_").replaceAll("+", "-").replaceAll("=", "");
+  var raw = (value) => Uint8Array.from(atob(value.replaceAll("_", "/").replaceAll("-", "+")), (c) => c.charCodeAt(0));
+  var curve = { name: "ECDH", namedCurve: "P-256" };
+  async function relayRoom({ id, onReady, onGuest, onMessage, onClose, hello }) {
+    const host2 = !id;
+    const pair = await subtle.generateKey(curve, false, ["deriveKey"]);
+    const pub = b64(await subtle.exportKey("raw", pair.publicKey));
+    const invite = id || pub + "." + b64(crypto.getRandomValues(new Uint8Array(16)));
+    if (!/^[\w-]{87}\.[\w-]{22}$/.test(invite)) throw Error("invite");
+    const room2 = "batak/v2/" + b64(await subtle.digest("SHA-256", enc.encode(invite)));
+    const clients = /* @__PURE__ */ new Map();
+    const client = window.mqtt.connect("wss://broker.emqx.io:8084/mqtt", { clean: true, reconnectPeriod: 1500, connectTimeout: 7e3, keepalive: 12, resubscribe: false, queueQoSZero: false });
+    let running = true, joined = false, started = false, lastAttempt = 0;
+    function link(user) {
+      const remote = host2 ? user : invite.split(".")[0];
+      const key = subtle.importKey("raw", raw(remote), curve, false, []).then((publicKey) => subtle.deriveKey({ name: "ECDH", public: publicKey }, pair.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
+      const route = (dir) => room2 + "/" + dir + "/" + user;
+      const config = (iv, dir) => ({ name: "AES-GCM", iv, additionalData: enc.encode(invite + route(dir)) });
+      const events = {};
+      let sent = 0, seen = 0, out2 = Promise.resolve(), input = Promise.resolve();
+      const c = {
+        open: true,
+        at: Date.now(),
+        on(name, fn) {
+          events[name] = fn;
+        },
+        send(m) {
+          out2 = out2.then(async () => {
+            if (!client.connected || !running) return;
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const body = enc.encode(JSON.stringify([++sent, m]));
+            const data = await subtle.encrypt(config(iv, host2 ? "down" : "up"), await key, body);
+            const packet = new Uint8Array(12 + data.byteLength);
+            packet.set(iv);
+            packet.set(new Uint8Array(data), 12);
+            client.publish(route(host2 ? "down" : "up"), packet, { qos: 1, retain: false });
+          }).catch(() => {
+          });
+        },
+        close() {
+          if (!c.open) return;
+          c.open = false;
+          clients.delete(user);
+          events.close?.();
+        },
+        read(packet) {
+          input = input.then(async () => {
+            const plain = await subtle.decrypt(config(packet.slice(0, 12), host2 ? "up" : "down"), await key, packet.slice(12));
+            const [seq, m] = JSON.parse(dec.decode(plain));
+            if (!running || !c.open || !Number.isSafeInteger(seq) || seq <= seen || !m) return;
+            c.at = Date.now();
+            if (!seen && host2) {
+              if (m.kind !== "join") return;
+              onGuest(c);
+            }
+            seen = seq;
+            if (m.kind === "bye") {
+              c.close();
+              if (!host2) onClose();
+              return;
+            }
+            if (m.kind === "ping") {
+              c.send({ kind: "pong" });
+              return;
+            }
+            if (m.kind === "pong") return;
+            if (host2) events.data?.(m);
+            else {
+              joined = true;
+              onMessage(m);
+            }
+          }).catch(() => {
+            if (!seen) c.close();
+          });
+        }
+      };
+      clients.set(user, c);
+      return c;
+    }
+    const server = host2 ? null : link(pub);
+    const join = () => {
+      lastAttempt = Date.now();
+      server.send(hello);
+    };
+    client.on("error", () => {
+    });
+    client.on("connect", () => {
+      client.subscribe(room2 + (host2 ? "/up/+" : "/down/" + pub), { qos: 1 }, (err, grants) => {
+        if (err || !running || grants?.[0]?.qos === 128) return;
+        if (!started) {
+          started = true;
+          onReady(invite);
+        }
+        if (!host2) join();
+        else for (const c of clients.values()) c.send({ kind: "ping" });
+      });
+    });
+    client.on("message", (topic, data, packet) => {
+      if (packet.retain || data.length > 32768 || data.length < 28) return;
+      const user = topic.split("/").at(-1);
+      if (!/^[\w-]{87}$/.test(user) || !host2 && user !== pub) return;
+      const c = clients.get(user) || (host2 && clients.size < 8 ? link(user) : null);
+      c?.read(new Uint8Array(data));
+    });
+    const pulse = () => {
+      if (!running || !client.connected || !started) return;
+      if (!host2 && !joined && Date.now() - lastAttempt > 2400) join();
+      for (const c of clients.values()) {
+        if (host2 && Date.now() - c.at > 45e3) {
+          c.close();
+          continue;
+        }
+        if (!host2 && joined && Date.now() - c.at > 3e4) {
+          joined = false;
+          join();
+          continue;
+        }
+        if (host2 || joined) c.send({ kind: "ping" });
+      }
+    };
+    const timer2 = setInterval(pulse, 4e3);
+    const resume = () => {
+      if (!document.hidden && running) {
+        if (!client.connected) client.reconnect();
+        else if (!host2) join();
+        else pulse();
+      }
+    };
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", resume);
+    return { send: (m) => server?.send(m), destroy() {
+      clearInterval(timer2);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", resume);
+      for (const c of clients.values()) c.send({ kind: "bye" });
+      setTimeout(() => {
+        running = false;
+        client.end(true);
+      }, 150);
     } };
   }
 
@@ -1412,6 +1558,7 @@ section a.gold{text-decoration:none}
   var online = url.searchParams.has("oda");
   var roomId = url.hash.slice(1);
   var host = !roomId;
+  var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
   var home = url.pathname;
   var avatar = (i) => {
     const [, id, x, y] = people[i];
@@ -1421,7 +1568,7 @@ section a.gold{text-decoration:none}
   function loadPeer() {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "./vendor/peerjs.min.js";
+      script.src = relay ? "./vendor/mqtt.min.js" : "./vendor/peerjs.min.js";
       script.onload = resolve;
       script.onerror = reject;
       document.head.append(script);
@@ -1462,7 +1609,7 @@ section a.gold{text-decoration:none}
     function lobby() {
       const count = players.filter(Boolean).length;
       const chairs = players.map((p, i) => '<div class="room-chair">' + (p ? avatar(p.avatar) : '<span class="room-empty">+</span>') + "<b>" + (p ? p.name : "Bo\u015F") + "</b><small>" + (i === 0 ? "Kurucu" : p ? "Haz\u0131r" : "Bot kat\u0131l\u0131r") + "</small></div>").join("");
-      show("\xD6zel masa", "<p>" + count + ' / 4 oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">En az iki oyuncuyla ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
+      show("\xD6zel masa", "<p>" + count + ' / 4 oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
       if (!host) return;
       const input = get("#invite");
       input.value = invite;
@@ -1528,6 +1675,10 @@ section a.gold{text-decoration:none}
       c.on("data", (m) => {
         if (closed || !m) return;
         if (seat2 > 0) {
+          if (connections.get(seat2) === c && m.kind === "join") {
+            if (match) match.sync();
+            else send(c, { kind: "lobby", players: [...players] });
+          }
           if (connections.get(seat2) === c && m.kind === "move") match?.move(seat2, m.revision, m.action);
           return;
         }
@@ -1552,10 +1703,35 @@ section a.gold{text-decoration:none}
     }
     async function connect() {
       show(host ? "Masa kuruluyor\u2026" : "Masaya ba\u011Flan\u0131l\u0131yor\u2026", "<p>Ba\u011Flant\u0131 haz\u0131rlan\u0131yor.</p>");
-      deadline = setTimeout(() => fail("Masaya ula\u015F\u0131lamad\u0131. Oda sahibinin \xE7evrim i\xE7i oldu\u011Funu ve ba\u011Flant\u0131n\u0131 kontrol et."), 22e3);
+      deadline = setTimeout(() => fail("Masaya ula\u015F\u0131lamad\u0131. Oda sahibi oyun ekran\u0131na d\xF6n\xFCnce tekrar dene."), relay ? 65e3 : 22e3);
       try {
         await loadPeer();
         if (closed) return;
+        if (relay) {
+          let token = randomId();
+          if (!host) try {
+            const k = "batak.seat." + roomId;
+            token = sessionStorage.getItem(k) || token;
+            sessionStorage.setItem(k, token);
+          } catch {
+          }
+          peer = await relayRoom({
+            id: roomId,
+            hello: { kind: "join", profile: me, token },
+            onGuest: accept,
+            onReady(id) {
+              if (!host || closed) return;
+              clearTimeout(deadline);
+              players[0] = me;
+              invite = location.origin + location.pathname + "?oda=2#" + id;
+              lobby();
+            },
+            onMessage: receive,
+            onClose: () => fail("Masa sahibi ayr\u0131ld\u0131.")
+          });
+          if (closed) peer.destroy();
+          return;
+        }
         peer = new window.Peer("batak-" + randomId(), { secure: true });
         peer.on("error", (err) => {
           if (err.type === "peer-unavailable") fail("Bu oda bulunamad\u0131. Masa sahibinden g\xFCncel bir ba\u011Flant\u0131 iste.");
@@ -1630,10 +1806,13 @@ section a.gold{text-decoration:none}
       }
       connect();
     };
-    window.addEventListener("pagehide", stop, { once: true });
+    window.addEventListener("pagehide", (e) => {
+      if (!e.persisted) stop();
+    });
     return { move(action) {
       if (!playing || closed) return;
       if (host) match.move(0, revision, action);
+      else if (relay) peer.send({ kind: "move", action, revision });
       else send(channel, { kind: "move", action, revision });
     } };
   }
