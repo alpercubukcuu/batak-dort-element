@@ -209,6 +209,7 @@ button{-webkit-tap-highlight-color:transparent}
   var ranks = "2 3 4 5 6 7 8 9 10 J Q K A".split(" ");
   var card = (suit, rank) => ({ suit, rank, id: suits[suit] + "-" + ranks[rank - 2] });
   var deck = () => suits.flatMap((_, s) => ranks.map((_2, i) => card(s, i + 2)));
+  var validHand = (hand2) => hand2.some((c) => c.rank >= 11);
   function legalCards(hand2, trick, trump, broken) {
     if (!trick.length) {
       const plain = hand2.filter((c) => c.suit !== trump);
@@ -240,21 +241,29 @@ button{-webkit-tap-highlight-color:transparent}
     const high = Math.max(...scores);
     return scores.flatMap((score, seat2) => score === high ? [seat2] : []);
   }
-  var classic = Object.freeze({ min: 5, forced: 4, rounds: 11, legalCards, winningPlay, points, matchWinners });
+  var classic = Object.freeze({ min: 5, forced: 4, rounds: 11, validHand, legalCards, winningPlay, points, matchWinners });
 
   // src/game.mjs
   var seats = 4;
   var next = (i) => (i + 1) % seats;
   var zeros = () => Array(seats).fill(0);
   var sortHand = (hand2) => hand2.sort((a, b) => a.suit - b.suit || b.rank - a.rank);
-  function deal({ dealer = 3, scores = zeros(), round = 1, random = Math.random, rules = classic } = {}) {
+  function shuffledHands(random) {
     const cards = deck();
     for (let i = cards.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [cards[i], cards[j]] = [cards[j], cards[i]];
     }
     const size = cards.length / seats;
-    const hands = zeros().map((_, i) => sortHand(cards.slice(i * size, (i + 1) * size)));
+    return zeros().map((_, i) => cards.slice(i * size, (i + 1) * size));
+  }
+  function deal({ dealer = 3, scores = zeros(), round = 1, random = Math.random, rules = classic } = {}) {
+    let hands;
+    do {
+      hands = shuffledHands(random);
+    } while (rules.validHand && !hands.every(rules.validHand));
+    hands.forEach(sortHand);
+    const size = hands[0].length;
     return {
       rules,
       round,
@@ -648,7 +657,8 @@ button{-webkit-tap-highlight-color:transparent}
       if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold") + "</div>";
     }
     if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
-    if (key === "help") body = `<div class="guide"><p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
+    if (key === "help") body = `<div class="guide"><p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
+  <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
   <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
   <p><b>S\xFCre</b> \u0130halede 30, koz se\xE7iminde ve kart oynarken 20 saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da 20 saniyen var.</p>
