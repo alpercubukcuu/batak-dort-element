@@ -63,7 +63,7 @@ h1{font:500 55px/1.16 var(--serif);letter-spacing:-1.6px;margin:11px 0 26px;colo
 }
 .koz,.last{position:absolute;bottom:50px;font-size:22px;font-weight:650;padding:15px 21px}.koz{left:46px;border-color:var(--tone);min-width:179px}.koz .sign{width:46px;height:46px}.koz small{color:var(--tone);letter-spacing:3px}.last{right:48px;bottom:58px;font-size:19px}
 #layer:not([hidden]){display:grid;place-items:center;pointer-events:auto;z-index:60;background:#0907129e;backdrop-filter:blur(7px)}
-section{position:relative;padding:45px 62px;text-align:center;background:radial-gradient(ellipse at top,#302437,#151220 70%);border-radius:19px;border:1px solid #d8b477;box-shadow:inset 0 0 0 6px #17101e,inset 0 0 0 7px #a481515c,0 20px 60px #0009;min-width:595px}
+section{max-height:860px;overflow:auto;position:relative;padding:45px 62px;text-align:center;background:radial-gradient(ellipse at top,#302437,#151220 70%);border-radius:19px;border:1px solid #d8b477;box-shadow:inset 0 0 0 6px #17101e,inset 0 0 0 7px #a481515c,0 20px 60px #0009;min-width:595px}
 .close{position:absolute;top:22px;right:22px;width:43px;height:43px}section h1{font-size:45px;margin:5px 25px 29px}section p{font-size:21px;color:#f2dfc7;line-height:1.5}section>button.gold{margin:21px auto 0}
 .venue{font-size:22px;background:#100e18;border:2px solid #836b53;border-radius:11px;padding:7px 7px 15px}.venue.chosen{color:var(--gold);border-color:var(--gold)}
 .venue img{width:308px;display:block;border-radius:6px;margin-bottom:15px}
@@ -228,12 +228,19 @@ button{-webkit-tap-highlight-color:transparent}
     const strength = ({ card: c }) => c.rank + (c.suit === trump ? 40 : c.suit === led ? 20 : 0);
     return trick.reduce((best, p) => strength(p) > strength(best) ? p : best);
   }
-  var points = (taken, owner, bid) => taken.map((n, i) => n < (i === owner ? bid : 1) ? -bid : n);
-  function matchWinner(scores, target) {
-    const high = Math.max(...scores);
-    return high >= target && scores.indexOf(high) === scores.lastIndexOf(high) ? scores.indexOf(high) : null;
+  function points(taken, owner, bid) {
+    const contract = bid * 10;
+    return taken.map((tricks, seat2) => {
+      if (seat2 !== owner) return tricks === 0 ? -contract : tricks * 10;
+      return tricks < bid ? -contract : contract + (tricks - bid);
+    });
   }
-  var classic = Object.freeze({ min: 5, forced: 4, target: 21, legalCards, winningPlay, points, matchWinner });
+  function matchWinners(scores, round, rounds) {
+    if (round < rounds) return [];
+    const high = Math.max(...scores);
+    return scores.flatMap((score, seat2) => score === high ? [seat2] : []);
+  }
+  var classic = Object.freeze({ min: 5, forced: 4, rounds: 11, legalCards, winningPlay, points, matchWinners });
 
   // src/game.mjs
   var seats = 4;
@@ -265,11 +272,14 @@ button{-webkit-tap-highlight-color:transparent}
       taken: zeros(),
       trick: [],
       history: [],
-      winner: null,
+      winners: [],
       delta: zeros()
     };
   }
-  var nextDeal = (s) => deal({ dealer: next(s.dealer), scores: s.scores, round: s.round + 1, rules: s.rules });
+  function nextDeal(s) {
+    if (s.round >= s.rules.rounds) throw Error("Ma\xE7 tamamland\u0131");
+    return deal({ dealer: next(s.dealer), scores: s.scores, round: s.round + 1, rules: s.rules });
+  }
   function viewFor(s, seat2) {
     const { hands, rules, ...publicState } = s;
     return { ...publicState, hand: hands[seat2], seat: seat2, counts: hands.map((h) => h.length) };
@@ -329,7 +339,7 @@ button{-webkit-tap-highlight-color:transparent}
     }
     s.delta = s.rules.points(s.taken, s.owner, s.bid);
     s.scores = s.scores.map((score, i) => score + s.delta[i]);
-    s.winner = s.rules.matchWinner(s.scores, s.rules.target);
+    s.winners = s.rules.matchWinners(s.scores, s.round, s.rules.rounds);
     s.phase = "result";
   }
   var transitions = { bid: auction, trump: (s, value) => {
@@ -601,7 +611,7 @@ button{-webkit-tap-highlight-color:transparent}
     board.dataset.phase = v.phase;
     board.style.setProperty("--tone", elements[v.trump]?.color || "#ffdb91");
     el("land").style.backgroundImage = 'url("' + art["masa" + prefs2.table] + '")';
-    el("hud").innerHTML = `<div class="brand">${star}<div><b>Batak</b><small>Tur ${s.round}  \xB7  Hedef ${s.rules.target}</small></div></div>
+    el("hud").innerHTML = `<div class="brand">${star}<div><b>Batak</b><small>${roundLabel(s)}</small></div></div>
    <nav>${nav("tables", "Masa de\u011Fi\u015Ftir")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
     el("players").innerHTML = [1, 2, 3].map((i) => backs(v.counts[i], i) + seat(v, i)).join("");
     const rack = el("hand");
@@ -617,25 +627,33 @@ button{-webkit-tap-highlight-color:transparent}
     el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
   }
   var signed = (n) => n > 0 ? "+" + n : String(n);
+  var roundLabel = (s) => "Tur " + s.round + " / " + s.rules.rounds;
+  function resultTitle(winners) {
+    if (!winners.length) return "Tur tamamland\u0131";
+    if (winners.length > 1) return "Birincilik payla\u015F\u0131ld\u0131";
+    return winners[0] === 0 ? "Ma\xE7\u0131 kazand\u0131n!" : seatName(winners[0]) + " kazand\u0131";
+  }
   function standings(s, result) {
     const rows = s.scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${seatName(i)} ${s.owner === i ? icon("crown") : ""}</td><td>${s.taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
-    return "<table><thead><tr><th>Oyuncu</th><th>El</th>" + (result ? "<th>Tur</th>" : "") + "<th>Puan</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    return "<table><thead><tr><th>Oyuncu</th><th>El</th>" + (result ? "<th>Bu tur</th>" : "") + "<th>Toplam</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
   function modal(key, s, prefs2) {
     const result = key === "result";
-    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", reset: "Yeni ma\xE7?", result: s.winner === null ? "Tur tamamland\u0131" : s.winner === 0 ? "Ma\xE7\u0131 kazand\u0131n!" : seatName(s.winner) + " kazand\u0131" }[key];
+    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", reset: "Yeni ma\xE7?", result: resultTitle(s.winners) }[key];
     let body = "";
     if (result || key === "scores") {
-      body = label("Tur " + s.round + " \xB7 Hedef " + s.rules.target + " puan") + standings(s, result);
+      body = label(roundLabel(s)) + standings(s, result);
+      if (s.winners.length > 1) body += "<p>" + s.winners.map(seatName).join(" \xB7 ") + "</p>";
       if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + elements[s.trump].name : "") + "</p>";
-      if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + ui("next", s.winner === null ? "Sonraki tur" : "Yeni ma\xE7", "gold") + "</div>";
+      if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold") + "</div>";
     }
     if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
     if (key === "help") body = `<div class="guide"><p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
   <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
   <p><b>S\xFCre</b> \u0130halede 30, koz se\xE7iminde ve kart oynarken 20 saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da 20 saniyen var.</p>
-  <p><b>Puan</b> \u0130haleci teklifini, di\u011Ferleri en az bir el almal\u0131. Ba\u015Faran ald\u0131\u011F\u0131 el kadar puan kazan\u0131r. Batan, ihale kadar kaybeder. ${s.rules.target} puana ula\u015Fan lider kazan\u0131r. E\u015Fitlikte bir tur daha oynan\u0131r.</p></div>`;
+  <p><b>Puan</b> \u0130haleyi ald\u0131ysan teklifini tutturunca teklifin 10 kat\u0131n\u0131, fazladan her el i\xE7in 1 puan daha kazan\u0131rs\u0131n. \xD6rne\u011Fin 6 deyip 8 al\u0131rsan 62 puan kazan\u0131rs\u0131n. Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu ihale say\u0131s\u0131n\u0131n 10 kat\u0131n\u0131 kaybeder.</p>
+  <p><b>Ma\xE7</b> Her turda ${s.size} el oynan\u0131r. ${s.rules.rounds} turun sonunda en y\xFCksek toplam puan kazan\u0131r. E\u015Fitlikte liderler birincili\u011Fi payla\u015F\u0131r.</p></div>`;
     if (key === "settings") body = '<div class="settings">' + [
       ["speed", "Bot h\u0131z\u0131", prefs2.fast ? "H\u0131zl\u0131" : "Normal"],
       ["effects", "Koz efektleri", prefs2.fx ? "A\xE7\u0131k" : "Kapal\u0131"],
@@ -1333,7 +1351,7 @@ button{-webkit-tap-highlight-color:transparent}
     offer: () => advance({ type: "bid", value: pick }),
     pass: () => advance({ type: "bid", value: 0 }),
     close: () => openPanel(null),
-    next: () => restart(state.winner !== null),
+    next: () => restart(state.winners.length > 0),
     restart: () => restart(true)
   };
   var preferences = { speed: "fast", sound: "sound", effects: "fx" };
