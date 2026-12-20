@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131021"><meta name="description" content="Dört elementten kozunu seç, ihaleyi al ve üç bota karşı Batak oyna."><title>Batak • Dört Element</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080810;color:#ffefd1;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+:root{--gold:#ffd991;--border:#c79756;--panel:#15111cf2;--serif:Georgia,"Times New Roman",serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:filter .16s,box-shadow .16s}
+button:hover:not(:disabled){filter:brightness(1.18)}button:focus-visible{outline:3px solid #fff1ad;outline-offset:4px}
+button:disabled{cursor:default}button:active:not(:disabled){filter:brightness(.95)}
+#board{width:1600px;height:900px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale,1));overflow:clip;isolation:isolate;--tone:#ffd991}
+#land,#veil,#magic,#layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#land{background:center center/cover no-repeat}#veil{background:linear-gradient(#0a061544,transparent 21%,transparent 76%,#08051280),radial-gradient(ellipse,#0b0a1805 30%,#080b191c 85%)}#magic{mix-blend-mode:screen}
+#hud,nav,.brand,.row,.name,.koz,.last,.gold,.secondary,.nav,.setting,.eyebrow,.prompt{display:flex;align-items:center;justify-content:center}
+#hud{position:absolute;z-index:8;top:25px;left:33px;right:33px;justify-content:space-between;pointer-events:none}nav{gap:12px;pointer-events:auto}
+.brand,.koz,.last{background:linear-gradient(110deg,#100e1def,#171421df);border:1px solid #f0c17b80;box-shadow:0 5px 18px #0006;gap:13px;border-radius:10px}
+.brand{padding:8px 24px 10px 14px}.star{width:46px;height:46px;color:var(--gold)}.brand b{font:700 34px/1.06 var(--serif);letter-spacing:-1px}.brand small,.koz small,.element small{display:block;font:600 15px/1.4 "Avenir Next",Arial,sans-serif;color:#e9ce9f;letter-spacing:.6px}
+.icon{width:25px;height:25px;flex-shrink:0}.nav{background:#110f1ee8;border:1.3px solid #e0bd7e9c;color:#ffdc99;border-radius:50%;width:53px;height:53px;box-shadow:0 4px 14px #07031088}
+.rack,.seat,#action,.played,#hand,.face,#me,.prompt{position:absolute}
+.rack{width:0;height:0;filter:drop-shadow(0 7px 8px #0007)}
+.rack2{left:800px;top:48px;transform:rotate(180deg)}.rack1{left:1417px;top:425px;transform:rotate(90deg)}.rack3{left:183px;top:425px;transform:rotate(-90deg)}
+.back{position:absolute;top:-62px;left:-42px;width:84px;height:126px;border-radius:7px;border:2px solid #dfbd7e;box-shadow:inset 0 0 0 3px #10122a,inset 0 0 0 4px #a3804a,-3px 0 5px #0009;
+background:repeating-linear-gradient(45deg,#f9d5930c 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,#f9d5930c 0 1px,transparent 1px 9px),radial-gradient(ellipse,#343455,#101324 79%);display:grid;place-items:center}
+.back:before,.back:after{content:"";position:absolute;inset:10px 9px;border:1px solid #c59c5faa;border-radius:28px 3px}.back:after{transform:scaleX(-1)}.back .star{width:44px;color:#e5bc74;filter:drop-shadow(0 2px 2px #08051a)}
+.seat{width:240px;text-align:center;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 6px #0006)}
+.seat1{left:1265px;top:420px}.seat3{left:335px;top:420px}.seat2{left:800px;top:148px}
+.portrait{margin:auto;width:84px;height:84px;background-size:400% auto;border-radius:50%;border:3px solid #e3bd7a;box-shadow:0 0 0 4px #1d1620,0 0 0 5px #b59760}
+.name{position:relative;margin:-7px auto 0;width:max-content;min-width:125px;height:38px;padding:0 22px;gap:9px;background:linear-gradient(#282033,#110e19);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);border-block:1.5px solid #cda262;font-size:20px;font-weight:650}
+.name .icon,td .icon{width:20px;height:20px;color:#ffd375;vertical-align:middle}.name span{font-size:17px;color:#ead4af;border-left:1px solid #947a54;padding-left:10px}
+.active .portrait{box-shadow:0 0 0 3px #231627,0 0 0 6px var(--tone),0 0 27px var(--tone)}
+.active .name{color:#251710;background:linear-gradient(#ffedb7,#e9b766);border-color:#fff0b1}.active .name span,.active .name .icon{color:#512f13}
+#action{left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;width:max-content;text-shadow:0 3px 10px #03020b88}
+.eyebrow{color:#ffdb96;font-weight:700;letter-spacing:3.6px;text-transform:uppercase;font-size:17px;gap:18px}
+.eyebrow:before,.eyebrow:after{content:"";height:1px;width:83px;background:linear-gradient(90deg,transparent,#fcd08b)}.eyebrow:after{transform:scaleX(-1)}
+h1{font:500 55px/1.16 var(--serif);letter-spacing:-1.6px;margin:11px 0 26px;color:#fff1d6}
+.row{gap:12px}.bid{width:62px;height:72px;font:500 33px var(--serif);background:linear-gradient(#2a2031ed,#130f1ef5);border:1.5px solid #d0a66caa;border-radius:9px;box-shadow:0 5px 9px #08041266,inset 0 0 0 3px #0c091077}
+.bid.chosen,.gold{background:linear-gradient(#ffe9b4,#edbe72 83%,#d89c4d);border:1px solid #ffedc7;box-shadow:0 5px 12px #12051466,inset 0 0 0 3px #94622688;color:#2c190e;text-shadow:none}
+.bid.chosen{transform:translateY(-5px);box-shadow:0 0 20px #ffc45544,inset 0 0 0 3px #94622688}
+.commands{margin-top:27px;gap:16px}.secondary,.gold{font-size:22px;font-weight:650;letter-spacing:.2px;gap:24px;border-radius:9px;height:59px;padding:0 30px;min-width:195px}
+.secondary{background:#120f1cde;color:#fce2b2;border:1px solid #e4bf7a99;min-width:138px}
+.element{width:146px;height:146px;display:grid;place-items:center;font:600 23px var(--serif);border-radius:10px;border:1.5px solid var(--ink);background:linear-gradient(#222033ef,#0c0c19fa);padding:12px 0;box-shadow:0 6px 15px #0006}
+.element:hover{box-shadow:0 0 24px color-mix(in srgb,var(--ink) 42%,transparent)}.sign{width:54px;height:54px;filter:drop-shadow(0 0 7px currentColor)}.element small{font-size:16px;color:#ddd6cd}
+#me{left:800px;top:634px}.seat0 .portrait{width:65px;height:65px}.seat0 .name{min-width:112px;font-size:18px;height:33px}
+.prompt{position:absolute;left:0;top:-76px;height:38px;transform:translate(-50%,-50%);white-space:nowrap;color:#ffedc8;font-size:19px;letter-spacing:.2px;font-weight:600;text-shadow:0 2px 7px #000}
+.prompt:not(:empty){background:linear-gradient(90deg,transparent,#0c0919da 18% 82%,transparent);padding:0 55px}
+#hand{left:800px;top:790px;z-index:6}
+.face{width:var(--width);height:214.5px;top:-98px;left:-71.5px;transform:translate(var(--x),var(--y)) rotate(var(--r));transform-origin:71.5px 107px;overflow:visible}
+.face .card{width:143px;height:214.5px;border-radius:7px;box-shadow:-5px 5px 13px #06031180,0 0 2px #000;transition:transform .18s ease,filter .16s}
+.card{display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.face.locked .card{filter:brightness(.57) saturate(.68)}
+.face.valid .card{transform:translateY(-12px)}
+.face:not(.locked):hover,.face:focus-visible{z-index:30}
+.face:not(.locked):hover .card,.face:focus-visible .card{transform:translateY(-60px) scale(1.055)}
+.face.locked:hover .card{filter:brightness(.72)}
+.face.valid:hover .card{box-shadow:0 0 0 4px #ffe5aa,0 0 32px #fdc269aa}
+.played.power,.face.power .card{box-shadow:0 0 0 3px var(--tone),0 0 21px var(--tone)}
+.played{width:116px;height:174px;left:742px;top:297px;border-radius:7px;filter:drop-shadow(0 6px 6px #03000c88);transform:translate(var(--dx),var(--dy)) rotate(var(--angle));animation:throw .29s ease-out}
+.play0{z-index:2;--dx:0px;--dy:68px;--angle:4deg;--from:0px,360px}.play1{--dx:140px;--dy:4px;--angle:9deg;--from:530px,0px}
+.play2{--dx:0px;--dy:-75px;--angle:-4deg;--from:0px,-320px}.play3{--dx:-140px;--dy:4px;--angle:-10deg;--from:-530px,0px}
+.played.won{z-index:5;box-shadow:0 0 0 4px #ffe79e,0 0 38px #ffd87b;scale:1.05}
+.played.from-hand{--start-opacity:1;--lift:-26px;animation-timing-function:cubic-bezier(.3,.08,.28,1);pointer-events:none}
+@keyframes throw{
+  from{transform:translate(var(--from)) rotate(var(--start-angle,0deg)) scale(var(--start-scale,.72));scale:1;opacity:var(--start-opacity,.4)}
+  0%,99%{z-index:9}
+  0%,100%{translate:0 0}
+  52%{translate:0 var(--lift,0px)}
+}
+.koz,.last{position:absolute;bottom:50px;font-size:22px;font-weight:650;padding:15px 21px}.koz{left:46px;border-color:var(--tone);min-width:179px}.koz .sign{width:46px;height:46px}.koz small{color:var(--tone);letter-spacing:3px}.last{right:48px;bottom:58px;font-size:19px}
+#layer:not([hidden]){display:grid;place-items:center;pointer-events:auto;z-index:60;background:#0907129e;backdrop-filter:blur(7px)}
+section{position:relative;padding:45px 62px;text-align:center;background:radial-gradient(ellipse at top,#302437,#151220 70%);border-radius:19px;border:1px solid #d8b477;box-shadow:inset 0 0 0 6px #17101e,inset 0 0 0 7px #a481515c,0 20px 60px #0009;min-width:595px}
+.close{position:absolute;top:22px;right:22px;width:43px;height:43px}section h1{font-size:45px;margin:5px 25px 29px}section p{font-size:21px;color:#f2dfc7;line-height:1.5}section>button.gold{margin:21px auto 0}
+.venue{font-size:22px;background:#100e18;border:2px solid #836b53;border-radius:11px;padding:7px 7px 15px}.venue.chosen{color:var(--gold);border-color:var(--gold)}
+.venue img{width:308px;display:block;border-radius:6px;margin-bottom:15px}
+.guide{width:670px;text-align:left}.guide b{color:#ffce80}table{border-collapse:collapse;width:100%;margin:26px 0;font-size:22px}th,td{text-align:right;border-bottom:1px solid #ebcd932b;padding:13px 15px}td:first-child,th:first-child{text-align:left}th{color:#dac19c;font-size:18px}.you{background:#ffd4731b;color:#ffdd91}
+.settings{display:grid;gap:12px}.setting{justify-content:space-between;font-size:22px;padding:17px 18px;background:#ffffff0a;border-radius:6px}.setting b{color:var(--gold)}.settings .secondary{margin:15px auto 0}.old{width:140px;font-size:20px}.old img{border-radius:6px;margin:16px 0}.old.win img{box-shadow:0 0 0 3px #ffd47e,0 0 26px #ffca6888}.old.win{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* The ring is independent of the portrait, preserving the character artwork. */
+.seat0 .portrait{position:relative}
+.seat0 .portrait.timed{--timer-color:#ffe29c;box-shadow:0 0 0 8px #160f20,0 0 23px var(--tone)}
+.portrait.timed:before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(var(--timer-color) var(--sweep),#ffffff21 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%)}
+#seconds{display:none}
+.timed #seconds{position:absolute;display:grid;place-items:center;left:calc(100% + 18px);top:50%;transform:translateY(-50%);font:700 22px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;width:45px;height:38px;background:#18121ff5;color:var(--timer-color);border:1.5px solid currentColor;border-radius:11px;box-shadow:0 3px 9px #0006}
+.seat0 .portrait.urgent{--timer-color:#ff5945;box-shadow:0 0 0 8px #3b1110,0 0 26px #ff3225}
+.urgent #seconds{background:#ac241c;color:#fff1e8;border-color:#ff9b80;animation:tick .95s ease-in-out infinite}
+@keyframes tick{50%{box-shadow:0 0 17px #ff502c;transform:translateY(-50%) scale(1.09)}}
+.guide p{font-size:20px;line-height:1.38;margin:16px 0}
+/* Cut reactions live over the felt and never intercept a player's input. */
+#impact{position:absolute;inset:0;width:1600px;height:900px;mix-blend-mode:screen;pointer-events:none;z-index:6}
+#focus-veil{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0b102233,#030311be 73%);opacity:0}
+.played.struck{z-index:5}
+.played.striker{z-index:7}
+#board[data-cut] .played:not(.striker,.struck){filter:brightness(.64) saturate(.68)}
+#board[data-cut] .played.won.striker{box-shadow:0 0 0 2px var(--tone),0 0 26px var(--tone)}
+.showcase #veil{background:radial-gradient(ellipse,#04071500 16%,#05051430 70%,#03051768)}
+.showcase .played{top:350px}
+.preview-title,.preview-bar{position:absolute;text-align:center;left:50%;transform:translateX(-50%);z-index:9}
+.preview-title{top:93px;text-shadow:0 2px 9px #000}.preview-title .star{width:24px;height:24px}.preview-title h1{margin:6px auto;font-size:56px}
+.preview-bar{top:646px}.preview-bar .row{gap:18px}.preview-bar p{font-size:20px;color:#d7d1c3;margin:19px auto}
+.preview-pick{display:flex;align-items:center;justify-content:center;gap:14px;width:191px;height:76px;font:600 24px var(--serif);border-radius:10px;background:linear-gradient(#222235,#0f101e);border:1.5px solid #9e8456;box-shadow:0 3px 13px #0009}
+.preview-pick .sign{width:35px;height:35px}
+.preview-pick[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);box-shadow:0 0 23px color-mix(in srgb,var(--ink) 30%,transparent),inset 0 0 0 3px #0c0b19}
+.preview-title{transition:opacity .22s ease}
+.showcase[data-cut] .preview-title{opacity:.12}
+#board[data-cut] .seat,.played:not(.struck,.striker){transition:filter .2s ease}
+.flipbody{position:relative;width:100%;height:100%;border-radius:inherit;transform-style:preserve-3d;transform:perspective(760px) rotateY(var(--turn,0deg))}
+.flipbody>.card,.flipbody>.back{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flipbody>.card{transform:translateZ(.5px)}
+.flipbody>.back{transform:rotateY(180deg) translateZ(.5px);border-color:#f7d998}
+.flipbody>.back .star{width:64px;height:64px}
+#board[data-gather] .played{animation:none;pointer-events:none;will-change:transform,opacity;box-shadow:none;filter:drop-shadow(0 5px 6px #0e071765)}
+#board[data-gather] .won .back{box-shadow:inset 0 0 0 3px #10122a,inset 0 0 0 4px #d4a85b,0 0 0 1px #ffda87,0 0 19px #ffc15466}
+#board[data-gather] .prompt{opacity:0;transition:opacity .14s}
+
+/* Portrait table. Keep all motion in board coordinates, including touch throws. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+button{-webkit-tap-highlight-color:transparent}
+#board.vertical{width:780px;height:var(--height);--middle:calc(var(--height)*.47 - 145px)}
+.vertical #land{width:var(--height);height:780px;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);background-size:100% 100%}
+.vertical #impact{width:100%;height:100%}
+.vertical #hud{top:19px;left:22px;right:22px}
+.vertical .brand{height:85px;padding:8px 18px}
+.vertical .brand b{font-size:37px}
+.vertical .brand small{font-size:21px}
+.vertical .nav{width:74px;height:74px}
+.vertical .nav .icon{width:36px;height:36px}
+.vertical .rack{display:none}
+.vertical .seat2{left:390px;top:189px}
+.vertical .seat1,.vertical .seat3{top:var(--middle)}
+.vertical .seat1{left:686px}
+.vertical .seat3{left:94px}
+.vertical:is([data-phase=bid],[data-phase=trump]) :is(.seat1,.seat3){top:189px}
+.vertical:is([data-phase=bid],[data-phase=trump]) .seat1{left:630px}
+.vertical:is([data-phase=bid],[data-phase=trump]) .seat3{left:150px}
+.vertical .name{font-size:26px;height:45px;min-width:140px;gap:8px;padding:0 14px}
+.vertical .name span{font-size:22px;padding-left:8px}
+.vertical .played{left:332px;top:calc(var(--middle) - 87px)}
+.vertical .play0{--dy:98px}
+.vertical .play2{--dy:-98px;--from:0px,-460px}
+.vertical .play1{--dx:124px;--from:300px,0px}
+.vertical .play3{--dx:-124px;--from:-300px,0px}
+.vertical #me{top:calc(var(--middle) + 322px);left:390px}
+.vertical .seat0 .name{font-size:27px;height:47px}
+.vertical .seat0 .portrait{width:80px;height:80px}
+.vertical #seconds{font-size:34px;min-width:68px;height:57px}
+.vertical .prompt{top:-100px;font-size:28px;height:52px;padding:0 24px}
+.vertical #action{top:calc(var(--middle) + 24px)}
+.vertical .eyebrow{font-size:25px}
+.vertical h1{font-size:56px}
+.vertical .bids{gap:8px}
+.vertical .bid{width:73px;height:90px;font-size:43px}
+.vertical :is(.secondary,.gold){font-size:30px;height:86px;min-width:192px}
+.vertical .element{width:159px;height:187px;font-size:31px}
+.vertical .element small{font-size:24px}
+.vertical .element .sign{width:71px;height:71px}
+.vertical #hand{left:390px;top:auto;bottom:335px}
+.vertical .face{width:var(--pw);transform:translate(var(--px),var(--py))}
+.vertical .face.valid .card{transform:translateY(-8px)}
+.vertical .face.locked .card{filter:brightness(.47) saturate(.58)}
+.vertical .koz,.vertical .last{bottom:calc(var(--height) - var(--middle) - 362px);font-size:27px;min-height:84px;padding:12px 20px}
+.vertical .koz{left:24px}
+.vertical .last{right:24px}
+.vertical .koz small{font-size:20px}
+.vertical section{width:742px;min-width:0;max-height:calc(var(--height) - 60px);overflow:auto;padding:53px 28px 38px;overscroll-behavior:contain}
+.vertical section h1{font-size:48px;margin:12px 50px 32px}
+.vertical section :is(p,table,.setting),.vertical .guide p{font-size:30px;line-height:1.36}
+.vertical th,.vertical .old{font-size:25px}
+.vertical .guide{width:100%}
+.vertical .setting{min-height:94px}
+.vertical .venue{font-size:27px}
+.vertical .venue img{width:207px}
+.vertical .old{width:148px}
+.vertical .old img{height:auto}
+@media (pointer:coarse){
+  .face:not(.locked):hover .card{transform:none}
+  .face.valid:hover .card{transform:translateY(-10px)}
+  .face:not(.locked):hover{z-index:auto}
+  #board:not(.vertical) .nav{width:78px;height:78px}
+  #board:not(.vertical) .nav .icon{width:36px;height:36px}
+  #board:not(.vertical) :is(.secondary,.gold){height:78px;font-size:30px}
+  #board:not(.vertical) .bid{width:84px;height:86px;font-size:42px}
+  #board:not(.vertical) .bids{gap:7px}
+  #board:not(.vertical) .seat1{left:1295px}
+  #board:not(.vertical) .seat3{left:305px}
+  #board:not(.vertical) .koz{left:14px;min-width:0;font-size:20px;padding:10px}
+  #board:not(.vertical) .last{right:14px}
+  #board:not(.vertical) .prompt{font-size:26px}
+  #board:not(.vertical) .name{font-size:24px}
+  #board:not(.vertical) .name span{font-size:22px}
+  #board:not(.vertical) section{max-height:860px;overflow:auto}
+  #board:not(.vertical) .guide{width:1060px}
+  #board:not(.vertical) .guide p,#board:not(.vertical) .setting{font-size:29px}
+}
+#deck-loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#36233d,#110f1c 68%);color:#f6ce8f;font-size:16px;letter-spacing:.12em}
+#deck-loading .star{width:72px;height:72px;filter:drop-shadow(0 0 28px #ffc25e66)}
+#deck-loading h1{font-size:54px;margin:12px 0 5px}
+#deck-loading progress{appearance:none;width:min(65vw,280px);height:5px;accent-color:#f5c477;border:0;border-radius:12px;overflow:hidden;margin:36px 0 16px}
+#deck-loading progress::-webkit-progress-bar{background:#ffffff20}
+#deck-loading progress::-webkit-progress-value{background:linear-gradient(90deg,#c18548,#ffdfa2)}
+#deck-loading span{color:#f1dfce;letter-spacing:0;text-align:center}
+#deck-loading button{margin-top:15px;padding:12px 20px;border:1px solid #e4be7c;border-radius:8px}
+</style></head>
+<body><main id="board" data-trump="">
+<div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
+<header id="hud"></header>
+<div id="players"></div><div id="table"></div><div id="hand"></div>
+<div id="action" aria-live="polite"></div><div id="me"></div><div id="corners"></div>
+<div id="layer" hidden></div></main>
+
+<script>const images={"Ates-10":"./assets/Ates-10.jpg","Ates-2":"./assets/Ates-2.jpg","Ates-3":"./assets/Ates-3.jpg","Ates-4":"./assets/Ates-4.jpg","Ates-5":"./assets/Ates-5.jpg","Ates-6":"./assets/Ates-6.jpg","Ates-7":"./assets/Ates-7.jpg","Ates-8":"./assets/Ates-8.jpg","Ates-9":"./assets/Ates-9.jpg","Ates-A":"./assets/Ates-A.jpg","Ates-J":"./assets/Ates-J.jpg","Ates-K":"./assets/Ates-K.jpg","Ates-Q":"./assets/Ates-Q.jpg","Buz-10":"./assets/Buz-10.jpg","Buz-2":"./assets/Buz-2.jpg","Buz-3":"./assets/Buz-3.jpg","Buz-4":"./assets/Buz-4.jpg","Buz-5":"./assets/Buz-5.jpg","Buz-6":"./assets/Buz-6.jpg","Buz-7":"./assets/Buz-7.jpg","Buz-8":"./assets/Buz-8.jpg","Buz-9":"./assets/Buz-9.jpg","Buz-A":"./assets/Buz-A.jpg","Buz-J":"./assets/Buz-J.jpg","Buz-K":"./assets/Buz-K.jpg","Buz-Q":"./assets/Buz-Q.jpg","Golge-10":"./assets/Golge-10.jpg","Golge-2":"./assets/Golge-2.jpg","Golge-3":"./assets/Golge-3.jpg","Golge-4":"./assets/Golge-4.jpg","Golge-5":"./assets/Golge-5.jpg","Golge-6":"./assets/Golge-6.jpg","Golge-7":"./assets/Golge-7.jpg","Golge-8":"./assets/Golge-8.jpg","Golge-9":"./assets/Golge-9.jpg","Golge-A":"./assets/Golge-A.jpg","Golge-J":"./assets/Golge-J.jpg","Golge-K":"./assets/Golge-K.jpg","Golge-Q":"./assets/Golge-Q.jpg","Yildirim-10":"./assets/Yildirim-10.jpg","Yildirim-2":"./assets/Yildirim-2.jpg","Yildirim-3":"./assets/Yildirim-3.jpg","Yildirim-4":"./assets/Yildirim-4.jpg","Yildirim-5":"./assets/Yildirim-5.jpg","Yildirim-6":"./assets/Yildirim-6.jpg","Yildirim-7":"./assets/Yildirim-7.jpg","Yildirim-8":"./assets/Yildirim-8.jpg","Yildirim-9":"./assets/Yildirim-9.jpg","Yildirim-A":"./assets/Yildirim-A.jpg","Yildirim-J":"./assets/Yildirim-J.jpg","Yildirim-K":"./assets/Yildirim-K.jpg","Yildirim-Q":"./assets/Yildirim-Q.jpg","impact-0":"./assets/impact-0.png","impact-1":"./assets/impact-1.png","impact-2":"./assets/impact-2.png","impact-3":"./assets/impact-3.png","masa0":"./assets/masa0.jpg","masa1":"./assets/masa1.jpg","masa2":"./assets/masa2.jpg"};
+(() => {
+  // src/rules.mjs
+  var suits = ["Ates", "Buz", "Golge", "Yildirim"];
+  var ranks = "2 3 4 5 6 7 8 9 10 J Q K A".split(" ");
+  var card = (suit, rank) => ({ suit, rank, id: suits[suit] + "-" + ranks[rank - 2] });
+  var deck = () => suits.flatMap((_, s) => ranks.map((_2, i) => card(s, i + 2)));
+  function legalCards(hand2, trick, trump, broken) {
+    if (!trick.length) {
+      const plain = hand2.filter((c) => c.suit !== trump);
+      return broken || !plain.length ? hand2 : plain;
+    }
+    const led = trick[0].card.suit;
+    const suit = hand2.some((c) => c.suit === led) ? led : trump;
+    const matching = hand2.filter((c) => c.suit === suit);
+    if (!matching.length) return hand2;
+    const leader = winningPlay(trick, trump).card;
+    if (leader.suit !== suit) return matching;
+    const higher = matching.filter((c) => c.rank > leader.rank);
+    return higher.length ? higher : matching;
+  }
+  function winningPlay(trick, trump) {
+    const led = trick[0].card.suit;
+    const strength = ({ card: c }) => c.rank + (c.suit === trump ? 40 : c.suit === led ? 20 : 0);
+    return trick.reduce((best, p) => strength(p) > strength(best) ? p : best);
+  }
+  var points = (taken, owner, bid) => taken.map((n, i) => n < (i === owner ? bid : 1) ? -bid : n);
+  function matchWinner(scores, target) {
+    const high = Math.max(...scores);
+    return high >= target && scores.indexOf(high) === scores.lastIndexOf(high) ? scores.indexOf(high) : null;
+  }
+  var classic = Object.freeze({ min: 5, forced: 4, target: 21, legalCards, winningPlay, points, matchWinner });
+
+  // src/game.mjs
+  var seats = 4;
+  var next = (i) => (i + 1) % seats;
+  var zeros = () => Array(seats).fill(0);
+  var sortHand = (hand2) => hand2.sort((a, b) => a.suit - b.suit || b.rank - a.rank);
+  function deal({ dealer = 3, scores = zeros(), round = 1, random = Math.random, rules = classic } = {}) {
+    const cards = deck();
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    const size = cards.length / seats;
+    const hands = zeros().map((_, i) => sortHand(cards.slice(i * size, (i + 1) * size)));
+    return {
+      rules,
+      round,
+      scores: [...scores],
+      hands,
+      dealer,
+      size,
+      turn: next(dealer),
+      phase: "bid",
+      bids: zeros().map(() => null),
+      owner: null,
+      bid: 0,
+      trump: null,
+      broken: false,
+      taken: zeros(),
+      trick: [],
+      history: [],
+      winner: null,
+      delta: zeros()
+    };
+  }
+  var nextDeal = (s) => deal({ dealer: next(s.dealer), scores: s.scores, round: s.round + 1, rules: s.rules });
+  function viewFor(s, seat2) {
+    const { hands, rules, ...publicState } = s;
+    return { ...publicState, hand: hands[seat2], seat: seat2, counts: hands.map((h) => h.length) };
+  }
+  var choices = (type, values) => values.map((value) => ({ type, value }));
+  function actions(s) {
+    switch (s.phase) {
+      case "bid": {
+        const start = Math.max(s.rules.min, s.bid + 1);
+        return choices("bid", [0, ...Array.from({ length: s.size - start + 1 }, (_, i) => i + start)]);
+      }
+      case "trump":
+        return choices("trump", suits.map((_, i) => i));
+      case "play":
+        return choices("play", s.rules.legalCards(s.hands[s.turn], s.trick, s.trump, s.broken).map((c) => c.id));
+      case "collect":
+        return choices("collect", [null]);
+      default:
+        return [];
+    }
+  }
+  function auction(s, value) {
+    s.bids[s.turn] = value;
+    if (value) {
+      s.bid = value;
+      s.owner = s.turn;
+    }
+    for (let i = 0; i < seats; i++) {
+      s.turn = next(s.turn);
+      if (s.bid < s.size && s.bids[s.turn] !== 0 && s.turn !== s.owner) return;
+    }
+    if (s.owner === null) {
+      s.owner = next(s.dealer);
+      s.bid = s.rules.forced;
+      s.bids[s.owner] = s.bid;
+    }
+    s.phase = "trump";
+    s.turn = s.owner;
+  }
+  function playCard(s, id) {
+    const hand2 = s.hands[s.turn];
+    const [c] = hand2.splice(hand2.findIndex((c2) => c2.id === id), 1);
+    s.trick.push({ seat: s.turn, card: c });
+    if (c.suit === s.trump) s.broken = true;
+    if (s.trick.length === seats) {
+      s.phase = "collect";
+      s.turn = s.rules.winningPlay(s.trick, s.trump).seat;
+    } else s.turn = next(s.turn);
+  }
+  function collect(s) {
+    s.taken[s.turn]++;
+    s.history.push({ plays: s.trick, winner: s.turn });
+    s.trick = [];
+    if (s.history.length < s.size) {
+      s.phase = "play";
+      return;
+    }
+    s.delta = s.rules.points(s.taken, s.owner, s.bid);
+    s.scores = s.scores.map((score, i) => score + s.delta[i]);
+    s.winner = s.rules.matchWinner(s.scores, s.rules.target);
+    s.phase = "result";
+  }
+  var transitions = { bid: auction, trump: (s, value) => {
+    s.trump = value;
+    s.phase = "play";
+  }, play: playCard, collect };
+  function apply(s, action) {
+    if (!actions(s).some((m) => m.type === action.type && m.value === action.value)) throw Error("Ge\xE7ersiz hamle");
+    transitions[action.type](s, action.value);
+    return s;
+  }
+
+  // src/bot.mjs
+  function estimate(hand2, trump) {
+    const trumps = hand2.filter((c) => c.suit === trump);
+    const outside = hand2.filter((c) => c.suit !== trump);
+    const controls2 = outside.reduce((n, c) => n + ({ 14: 1, 13: 0.54, 12: 0.22 }[c.rank] || 0), 0);
+    const honors = trumps.reduce((n, c) => n + (c.rank >= 12 ? 0.42 : c.rank >= 10 ? 0.16 : 0), 0);
+    return Math.max(0, trumps.length - 1) * 0.88 + honors + controls2;
+  }
+  function selectPlay(v, legal) {
+    const hand2 = v.hand.filter((c) => legal.some((a) => a.value === c.id));
+    const cost = (c) => c.rank + (c.suit === v.trump ? 20 : 0);
+    hand2.sort((a, b) => cost(a) - cost(b));
+    if (!v.trick.length) {
+      const spent = v.history.flatMap((h) => h.plays.map((p) => p.card));
+      const master = (c) => 14 - c.rank === spent.filter((x) => x.suit === c.suit && x.rank > c.rank).length;
+      return hand2.find((c) => master(c) && c.suit !== v.trump) || hand2.find((c) => v.owner === v.seat && c.suit === v.trump && master(c)) || hand2[0];
+    }
+    const wins = (c) => winningPlay([...v.trick, { card: c, seat: v.seat }], v.trump).seat === v.seat;
+    const winners = hand2.filter(wins);
+    if (v.trick.length < 3 && winners.length && winners[0].suit !== v.trump)
+      return winners.find((c) => c.rank === 14) || winners.at(-1);
+    return winners[0] || hand2[0];
+  }
+  function choose(v, legal) {
+    const find = (value) => legal.find((m) => m.value === value);
+    if (v.phase === "collect") return legal[0];
+    if (v.phase === "play") return find(selectPlay(v, legal).id);
+    const power = suits.map((_, i) => estimate(v.hand, i));
+    const best = Math.max(...power);
+    if (v.phase === "trump") return find(power.indexOf(best));
+    const minimum = legal[1];
+    return minimum && minimum.value <= Math.round(best) ? minimum : legal[0];
+  }
+
+  // src/turn.mjs
+  var seconds = { bid: 30, trump: 20, play: 20 };
+  var warningSeconds = 5;
+  function turnPlan(phase) {
+    return { ms: seconds[phase] * 1e3 };
+  }
+  function timeoutMove(view, legal) {
+    if (view.phase === "bid") return legal.find((m) => m.value === 0);
+    if (view.phase === "trump") return choose(view, legal);
+    const ranks2 = new Map(view.hand.map((c) => [c.id, c.rank]));
+    return legal.reduce((best, m) => ranks2.get(m.value) < ranks2.get(best.value) ? m : best);
+  }
+  function createClock({ paint, warn, expire, now = () => performance.now(), schedule = setTimeout, cancel = clearTimeout }) {
+    let plan = null, handle, deadline, remaining, lastWarning, running = false;
+    function stop() {
+      cancel(handle);
+      plan = null;
+      running = false;
+    }
+    function tick() {
+      if (!running) return;
+      remaining = Math.max(0, deadline - now());
+      if (!remaining) {
+        stop();
+        expire();
+        return;
+      }
+      const n = Math.ceil(remaining / 1e3);
+      paint(n, remaining / plan.ms);
+      if (n <= warningSeconds && lastWarning !== n) {
+        lastWarning = n;
+        warn(n);
+      }
+      const nextBoundary = remaining % 1e3 || 1e3;
+      handle = schedule(tick, Math.min(50, nextBoundary));
+    }
+    function pause() {
+      if (!running) return;
+      remaining = Math.max(0, deadline - now());
+      running = false;
+      cancel(handle);
+    }
+    function resume() {
+      if (!plan) return;
+      if (!running) {
+        deadline = now() + remaining;
+        running = true;
+      } else cancel(handle);
+      tick();
+    }
+    function start(config) {
+      stop();
+      plan = config;
+      lastWarning = null;
+      remaining = plan.ms;
+      resume();
+    }
+    return { start, stop, pause, resume, get active() {
+      return plan !== null;
+    } };
+  }
+
+  // src/art.mjs
+  var art = Object.fromEntries(Object.entries(images).map(([id, data]) => {
+    if (data.startsWith("./assets/")) return [id, data];
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    return [id, URL.createObjectURL(new Blob([bytes], { type: id.startsWith("impact-") ? "image/png" : "image/jpeg" }))];
+  }));
+  var elements = [
+    { name: "Ate\u015F", color: "#ff7743", path: "M602 42 C295 110 406 317 249 338 Q206 345 189 293 C-50 638 133 889 507 901 C888 890 1052 618 857 369 C886 525 738 520 774 408 Q833 256 714 209 Q793 351 642 390 C555 400 424 225 602 42Z" },
+    { name: "Buz", color: "#70d9ff", path: "M480 50h64v158l91-90 44 44-135 135v145l126-72 48-185 62 18-34 125 135-77 32 56-135 77 127 34-16 62-184-49-127 73 127 73 184-49 16 62-127 34 135 77-32 56-135-77 34 125-62 18-48-185-126-72v145l135 135-44 44-91-90v158h-64V810l-91 90-44-44 135-135V576l-126 72-48 185-62-18 34-125-135 77-32-56 135-77-127-34 16-62 184 49 127-73-127-73-184 49-16-62 127-34-135-77 32-56 135 77-34-125 62-18 48 185 126 72V297L345 162l44-44 91 90z" },
+    { name: "G\xF6lge", color: "#d493ff", path: "M754 102 C494 4 124 220 110 505 C98 762 289 960 533 960 C724 960 899 826 934 630 C856 776 686 866 514 800 C363 742 273 584 280 430 C291 216 522 72 754 102Z" },
+    { name: "Y\u0131ld\u0131r\u0131m", color: "#ffd34a", path: "M485 86H864L571 478H899L138 1260 423 686H109Z" }
+  ];
+  var venues = ["Gece \u0130stasyonu", "M\xFCh\xFCr Bah\xE7esi", "G\xF6k Tap\u0131na\u011F\u0131"];
+  var people = [
+    ["Sen", "Ates-A", 0.57, 0.22],
+    ["Mira", "Golge-3", 0.545, 0.24],
+    ["Aras", "Yildirim-A", 0.5, 0.145],
+    ["Yuna", "Buz-A", 0.49, 0.215]
+  ];
+  var cardName = (c) => elements[c.suit].name + " " + ranks[c.rank - 2];
+  var mark = (i) => '<svg viewBox="' + (i === 3 ? "0 0 1024 1340" : "0 0 1024 1024") + '" class="sign" style="color:' + elements[i].color + '"><path fill="currentColor" d="' + elements[i].path + '"/></svg>';
+  var lines = {
+    tables: "M3 5h18v14H3z M3 16l6-6 4 4 3-3 5 5 M15 8h.1",
+    scores: "M8 3h8v5q0 6-4 6T8 8z M8 5H3q0 6 6 6 M16 5h5q0 6-6 6 M12 14v5 M7 21h10",
+    help: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12 12 14M12 17h.01",
+    settings: "M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8M7 4v4h5V4zM13 10v4h5v-4zM8 16v4h5v-4z",
+    close: "M5 5l14 14M19 5 5 19",
+    last: "M3 12a9 9 0 1 1 2 6M3 5v7h6M12 7v5l4 2",
+    stack: "M8 3h12v16H8zM4 6v15h12",
+    right: "M5 12h14m-6-6 6 6-6 6",
+    crown: "M2 6l5 4 5-7 5 7 5-4-3 12H5z M6 21h12"
+  };
+  var icon = (k) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' + lines[k] + '"/></svg>';
+  var star = '<svg viewBox="0 0 100 100" class="star">' + [0, 90, 180, 270].map((a) => '<path transform="rotate(' + a + ' 50 50)" fill="currentColor" fill-rule="evenodd" d="M50 1 66 26 50 46 34 26Z M50 12 43 26 50 38 57 26Z M70 30 92 8 79 32 57 43Z"/>').join("") + '<path d="M50 42 58 50 50 58 42 50Z" fill="currentColor"/></svg>';
+
+  // src/view.mjs
+  var el = (id) => document.getElementById(id);
+  var seatName = (i) => people[i][0];
+  var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
+  var nav = (key, label2) => ui(key, icon(key), "nav", label2);
+  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${art[c.id]}" alt="${cardName(c)}">`;
+  var label = (txt) => `<div class="eyebrow">${txt}</div>`;
+  function paintClock(n, ratio) {
+    const portrait = el("me").querySelector(".portrait");
+    portrait.classList.add("timed");
+    portrait.classList.toggle("urgent", n <= warningSeconds);
+    portrait.style.setProperty("--sweep", ratio * 360 + "deg");
+    const counter = el("seconds");
+    if (counter.textContent !== String(n)) counter.textContent = n;
+  }
+  function seat(v, i) {
+    const [name, id, x, y] = people[i];
+    const active = v.turn === i && v.phase !== "result";
+    const bid = v.bids[i];
+    let info = v.phase === "bid" || v.phase === "trump" ? bid === null ? "" : bid === 0 ? "Pas" : bid + " el" : v.taken[i] + (v.owner === i ? " / " + v.bid : "") + " el";
+    if (v.phase === "collect" && active) info = "Eli ald\u0131";
+    return `<div class="seat seat${i} ${active ? "active" : ""}">
+    <div class="portrait" style="background-image:url('${art[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : ""}</div>
+    <div class="name">${v.owner === i ? icon("crown") : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></div>`;
+  }
+  function backs(n, i) {
+    const cards = Array.from({ length: n }, (_, j) => {
+      const k = j - (n - 1) / 2;
+      return `<div class="back" style="transform:translate(${k * 30}px,${k * k * 0.59}px) rotate(${k * 2.6}deg)">${star}</div>`;
+    }).join("");
+    return '<div class="rack rack' + i + '">' + cards + "</div>";
+  }
+  function hand(v, available) {
+    const allowed = new Set(available.map((m) => m.value));
+    const shown = v.phase === "play" && v.turn === 0;
+    const span = matchMedia("(pointer:coarse)").matches ? 1092 : 936;
+    const stride = Math.min(151, span / Math.max(1, v.hand.length - 1));
+    const columns = Math.ceil(v.hand.length / (v.hand.length > 7 ? 2 : 1));
+    return v.hand.map((c, i) => {
+      const row = Math.floor(i / columns);
+      const count = row ? v.hand.length - columns : columns;
+      const gap = Math.min(146, 600 / Math.max(1, count - 1));
+      const mobile = "--px:" + (i % columns - (count - 1) / 2) * gap + "px;--py:" + (v.hand.length <= 7 ? 1 : row) * 198 + "px;--pw:" + (i % columns === count - 1 ? 143 : gap) + "px;";
+      const k = i - (v.hand.length - 1) / 2;
+      const ok = shown && allowed.has(c.id);
+      const cls = [ok ? "valid" : "", shown && !ok ? "locked" : "", c.suit === v.trump ? "power" : ""].join(" ");
+      return `<button class="face ${cls}" data-card="${c.id}" aria-label="${cardName(c)}" ${ok ? "" : "disabled"} style="${mobile}--x:${k * stride}px;--y:${k * k * 1.48}px;--r:${k * 2.22}deg;--width:${i === v.hand.length - 1 ? 143 : Math.min(143, stride)}px">${face(c)}</button>`;
+    }).join("");
+  }
+  function center(v, legal, pick2) {
+    const own = v.turn === 0;
+    const name = seatName(v.turn);
+    if (v.phase === "bid") {
+      const line = v.bid ? seatName(v.owner) + " \xB7 " + v.bid + " el" : "\u0130hale";
+      if (!own) return label(line) + "<h1>" + name + " d\xFC\u015F\xFCn\xFCyor\u2026</h1>";
+      const bids = legal.filter((m) => m.value).map((m) => `<button class="bid ${pick2 === m.value ? "chosen" : ""}" data-bid="${m.value}" aria-pressed="${pick2 === m.value}">${m.value}</button>`).join("");
+      return label(v.bid ? "En y\xFCksek teklif  \xB7  " + line : "\u0130hale") + '<h1>Ka\xE7 el al\u0131rs\u0131n?</h1><div class="row bids">' + bids + '</div><div class="row commands">' + ui("pass", "Pas", "secondary") + ui("offer", pick2 + " teklif et " + icon("right"), "gold") + "</div>";
+    }
+    if (v.phase === "trump") {
+      const options = elements.map((e, i) => `<button class="element" data-trump="${i}" style="--ink:${e.color}">${mark(i)}${e.name}<small>${v.hand.filter((c) => c.suit === i).length} kart</small></button>`).join("");
+      return label("\u0130hale \xB7 " + v.bid + " el") + "<h1>" + (own ? "Kozunu se\xE7" : name + " koz se\xE7iyor\u2026") + "</h1>" + (own ? '<div class="row">' + options + "</div>" : "");
+    }
+    return "";
+  }
+  function prompt(v, legal) {
+    if (v.phase === "collect") return v.turn === 0 ? "Eli ald\u0131n" : seatName(v.turn) + " eli ald\u0131";
+    if (v.phase !== "play") return "";
+    if (v.turn !== 0) return "S\u0131ra " + { 1: "Mira\u2019da", 2: "Aras\u2019ta", 3: "Yuna\u2019da" }[v.turn];
+    if (legal.length === 1) return v.hand.length === 1 ? "S\u0131ra sende \xB7 Son kart\u0131n\u0131 oyna" : "S\u0131ra sende \xB7 Parlak kart\u0131 oyna";
+    if (!v.trick.length) return "S\u0131ra sende \xB7 Bir kart a\xE7";
+    const allowed = v.hand.filter((c) => legal.some((m) => m.value === c.id));
+    const suit = allowed[0].suit;
+    const led = v.trick[0].card.suit;
+    if (suit !== led && suit !== v.trump) return "S\u0131ra sende \xB7 Serbest kart";
+    const leader = winningPlay(v.trick, v.trump).card;
+    if (suit === led && leader.suit !== led) return "Koz at\u0131ld\u0131 \xB7 \u0130stedi\u011Fin " + elements[led].name + " kart\u0131n\u0131 oyna";
+    const mustRaise = leader.suit === suit && allowed.every((c) => c.rank > leader.rank);
+    return "S\u0131ra sende \xB7 " + elements[suit].name + (mustRaise ? " y\xFCkselt" : " oyna");
+  }
+  function capturePlay(v, board) {
+    const play = v.trick.at(-1);
+    if (play?.seat !== 0 || el("table").querySelector(".play0") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const hand2 = el("hand");
+    const button = hand2.querySelector('[data-card="' + play.card.id + '"]');
+    if (!button) return;
+    const image = button.querySelector("img");
+    const card2 = image.getBoundingClientRect(), bounds = board.getBoundingClientRect();
+    const transform = new DOMMatrixReadOnly(getComputedStyle(image).transform);
+    return {
+      x: (card2.left + card2.width / 2 - bounds.left) * board.offsetWidth / bounds.width,
+      y: (card2.top + card2.height / 2 - bounds.top) * board.offsetHeight / bounds.height,
+      width: parseFloat(getComputedStyle(image).width) * transform.a,
+      angle: board.classList.contains("vertical") ? "0deg" : button.style.getPropertyValue("--r"),
+      positions: new Map([...hand2.children].map((b) => [b.dataset.card, getComputedStyle(b).transform]))
+    };
+  }
+  function releaseCard(node, origin) {
+    const x = origin.x - node.offsetLeft - node.offsetWidth / 2;
+    const y = origin.y - node.offsetTop - node.offsetHeight / 2;
+    node.style.setProperty("--from", x + "px," + y + "px");
+    node.style.setProperty("--start-angle", origin.angle);
+    node.style.setProperty("--start-scale", origin.width / node.offsetWidth);
+    node.classList.add("from-hand");
+    for (const button of el("hand").children) {
+      const from = origin.positions.get(button.dataset.card);
+      if (from) button.animate([{ transform: from }, {}], { delay: 55, duration: 185, easing: "ease-out", fill: "backwards" });
+    }
+  }
+  function renderTrick(v, origin) {
+    const box = el("table");
+    if (!v.trick.length) box.replaceChildren();
+    for (const { seat: i, card: c } of v.trick) {
+      if (!box.querySelector(".play" + i)) box.insertAdjacentHTML("beforeend", `<div class="played play${i} ${c.suit === v.trump ? "power" : ""}">
+      <div class="flipbody">${face(c)}<div class="back" aria-hidden="true">${star}</div></div>
+    </div>`);
+      const node = box.querySelector(".play" + i);
+      node.classList.toggle("won", v.phase === "collect" && v.turn === i);
+      if (i === 0 && origin) releaseCard(node, origin);
+    }
+  }
+  function render(s, prefs2, pick2) {
+    const v = viewFor(s, 0), legal = actions(s);
+    const board = el("board");
+    const origin = capturePlay(v, board);
+    board.dataset.trump = v.trump ?? "";
+    board.dataset.phase = v.phase;
+    board.style.setProperty("--tone", elements[v.trump]?.color || "#ffdb91");
+    el("land").style.backgroundImage = 'url("' + art["masa" + prefs2.table] + '")';
+    el("hud").innerHTML = `<div class="brand">${star}<div><b>Batak</b><small>Tur ${s.round}  \xB7  Hedef ${s.rules.target}</small></div></div>
+   <nav>${nav("tables", "Masa de\u011Fi\u015Ftir")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
+    el("players").innerHTML = [1, 2, 3].map((i) => backs(v.counts[i], i) + seat(v, i)).join("");
+    const rack = el("hand");
+    const handKey = [v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
+    if (rack.dataset.hand !== handKey) {
+      rack.innerHTML = hand(v, legal);
+      rack.dataset.hand = handKey;
+    }
+    el("action").innerHTML = center(v, legal, pick2);
+    el("me").innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal) + "</div>";
+    renderTrick(v, origin);
+    const status = v.trump === null ? "" : `<div class="koz">${mark(v.trump)}<div><small>KOZ</small>${elements[v.trump].name}</div></div>`;
+    el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
+  }
+  var signed = (n) => n > 0 ? "+" + n : String(n);
+  function standings(s, result) {
+    const rows = s.scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${seatName(i)} ${s.owner === i ? icon("crown") : ""}</td><td>${s.taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
+    return "<table><thead><tr><th>Oyuncu</th><th>El</th>" + (result ? "<th>Tur</th>" : "") + "<th>Puan</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function modal(key, s, prefs2) {
+    const result = key === "result";
+    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", reset: "Yeni ma\xE7?", result: s.winner === null ? "Tur tamamland\u0131" : s.winner === 0 ? "Ma\xE7\u0131 kazand\u0131n!" : seatName(s.winner) + " kazand\u0131" }[key];
+    let body = "";
+    if (result || key === "scores") {
+      body = label("Tur " + s.round + " \xB7 Hedef " + s.rules.target + " puan") + standings(s, result);
+      if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + elements[s.trump].name : "") + "</p>";
+      if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + ui("next", s.winner === null ? "Sonraki tur" : "Yeni ma\xE7", "gold") + "</div>";
+    }
+    if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
+    if (key === "help") body = `<div class="guide"><p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
+  <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
+  <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
+  <p><b>S\xFCre</b> \u0130halede 30, koz se\xE7iminde ve kart oynarken 20 saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da 20 saniyen var.</p>
+  <p><b>Puan</b> \u0130haleci teklifini, di\u011Ferleri en az bir el almal\u0131. Ba\u015Faran ald\u0131\u011F\u0131 el kadar puan kazan\u0131r. Batan, ihale kadar kaybeder. ${s.rules.target} puana ula\u015Fan lider kazan\u0131r. E\u015Fitlikte bir tur daha oynan\u0131r.</p></div>`;
+    if (key === "settings") body = '<div class="settings">' + [
+      ["speed", "Bot h\u0131z\u0131", prefs2.fast ? "H\u0131zl\u0131" : "Normal"],
+      ["effects", "Koz efektleri", prefs2.fx ? "A\xE7\u0131k" : "Kapal\u0131"],
+      ["sound", "Ses", prefs2.sound ? "A\xE7\u0131k" : "Kapal\u0131"]
+    ].map(([k, t, x]) => ui(k, t + "<b>" + x + "</b>", "setting")).join("") + ui("reset", "Yeni ma\xE7", "secondary") + "</div>";
+    if (key === "reset") body = '<p>Bu ma\xE7\u0131n puanlar\u0131 ve eldeki kartlar s\u0131f\u0131rlanacak.</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + ui("restart", "Yeni ma\xE7", "gold") + "</div>";
+    if (key === "last") {
+      const h = s.history.at(-1);
+      body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
+      const winning = h.plays.find((p) => p.seat === h.winner).card;
+      const reason = winning.suit === s.trump ? "En y\xFCksek koz" : "Koz at\u0131lmad\u0131 \xB7 En y\xFCksek " + elements[winning.suit].name + " kart\u0131";
+      body += "<p>" + reason + " \xB7 " + cardName(winning) + "</p>";
+    }
+    const layer = el("layer");
+    layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
+    layer.hidden = false;
+    layer.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  // src/cut.mjs
+  function detectCut(trick, trump) {
+    if (trick.length !== 4 || trick[0].card.suit === trump) return null;
+    const winner = winningPlay(trick, trump);
+    if (winner.card.suit !== trump || winner.card.rank < 2 || winner.card.rank > 6) return null;
+    const led = trick[0].card.suit;
+    const target = winningPlay(trick.filter((p) => p.card.suit === led), trump);
+    if (target.card.rank < 12 || target.card.rank > 14) return null;
+    return { source: winner.seat, target: target.seat, suit: trump, ace: target.card.rank === 14 };
+  }
+
+  // src/gather.mjs
+  var clamp = (n) => Math.min(1, Math.max(0, n));
+  var mix = (a, b, t) => a + (b - a) * t;
+  var smooth = (x) => {
+    const t = clamp(x);
+    return t * t * (3 - 2 * t);
+  };
+  function collectionTime(fast, impactMs, reduced) {
+    return {
+      hold: Math.max(fast ? 380 : 850, impactMs + 40),
+      duration: reduced ? 150 : fast ? 540 : 890
+    };
+  }
+  function pose(start, goal, depth, p) {
+    const flip = 180 * smooth((p - depth * 0.043) / 0.295);
+    const gather2 = smooth((p - 0.075 - depth * 0.033) / 0.3);
+    const fly = smooth((p - 0.49) / 0.465);
+    const edge = depth - 3;
+    const lift = Math.sin(Math.PI * flip / 180);
+    const arc = Math.sin(Math.PI * fly);
+    const horizontal = Math.abs(goal.x) > Math.abs(goal.y);
+    const x = mix(mix(start.x, edge * 6, gather2), goal.x, fly) + (horizontal ? 0 : 32 * arc);
+    const y = mix(mix(start.y, edge * 2, gather2), goal.y, fly) - lift * 18 - (horizontal ? 46 * arc : 0);
+    const angle = mix(mix(start.a, edge * 4 - 2, gather2), horizontal ? Math.sign(goal.x) * 15 : 6, fly) - lift * 5;
+    const scale2 = mix(mix(depth === 3 ? 1.05 : 1, 0.89, gather2), 0.15, fly) + lift * 0.045 + arc * 0.065;
+    return { x, y, angle, scale: scale2, flip, alpha: 1 - smooth((p - 0.83) / 0.14) };
+  }
+  function createGather(board) {
+    let motion = null, frame;
+    function pause() {
+      if (!motion || motion.paused) return;
+      cancelAnimationFrame(frame);
+      motion.elapsed = performance.now() - motion.start;
+      motion.paused = true;
+    }
+    function clear() {
+      cancelAnimationFrame(frame);
+      delete board.dataset.gather;
+      if (motion) {
+        for (const { node } of motion.cards) {
+          for (const k of ["transform", "opacity", "z-index", "scale", "--turn"]) node.style.removeProperty(k);
+        }
+        motion.avatar?.style.removeProperty("scale");
+      }
+      motion = null;
+    }
+    function run(winner, fast, impactMs) {
+      if (!motion) {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const nodes = [...board.querySelectorAll("#table .played")];
+        const cards = nodes.sort((a, b) => Number(a.classList.contains("won")) - Number(b.classList.contains("won"))).map((node) => {
+          const style = getComputedStyle(node);
+          const value = (key) => parseFloat(style.getPropertyValue("--" + key));
+          return { node, origin: { x: value("dx"), y: value("dy"), a: value("angle") } };
+        });
+        motion = { winner, cards, reduced, ...collectionTime(fast, impactMs, reduced), elapsed: 0, paused: true };
+      }
+      const m = motion;
+      if (!m.paused) pause();
+      const base = m.cards[0].node;
+      const avatar = board.querySelector(".seat" + winner + " .portrait");
+      const rect = avatar.getBoundingClientRect();
+      const bounds = board.getBoundingClientRect();
+      const goal = {
+        x: (rect.left + rect.width / 2 - bounds.left) * board.offsetWidth / bounds.width - base.offsetLeft - base.offsetWidth / 2,
+        y: (rect.top + rect.height / 2 - bounds.top) * board.offsetHeight / bounds.height - base.offsetTop - base.offsetHeight / 2
+      };
+      m.avatar = avatar;
+      m.start = performance.now() - m.elapsed;
+      m.paused = false;
+      function draw(now) {
+        const p = (now - m.start - m.hold) / m.duration;
+        if (p >= 0) {
+          board.dataset.gather = String(winner);
+          m.cards.forEach(({ node, origin }, depth) => {
+            if (m.reduced) {
+              node.style.opacity = String(1 - smooth(p));
+              return;
+            }
+            const { x, y, angle, scale: scale2, flip, alpha } = pose(origin, goal, depth, p);
+            node.style.setProperty("--turn", flip + "deg");
+            node.style.zIndex = String(11 + depth);
+            node.style.scale = "1";
+            node.style.transform = "translate(" + x + "px," + y + "px) rotate(" + angle + "deg) scale(" + scale2 + ")";
+            node.style.opacity = String(alpha);
+          });
+          if (!m.reduced) avatar.style.scale = String(1 + 0.14 * Math.sin(Math.PI * clamp((p - 0.8) / 0.2)));
+        }
+        if (p < 1) frame = requestAnimationFrame(draw);
+      }
+      draw(performance.now());
+      return Math.max(0, m.hold + m.duration - m.elapsed);
+    }
+    function realign() {
+      if (!motion) return;
+      for (const { node, origin } of motion.cards) {
+        const css = getComputedStyle(node);
+        origin.x = parseFloat(css.getPropertyValue("--dx"));
+        origin.y = parseFloat(css.getPropertyValue("--dy"));
+      }
+      if (!motion.paused) run(motion.winner);
+    }
+    return { run, pause, clear, realign };
+  }
+
+  // src/impact-art.mjs
+  var clamp2 = (x) => Math.min(1, Math.max(0, x));
+  var out = (x) => 1 - (1 - clamp2(x)) ** 3;
+  var hash = (i) => {
+    const k = Math.sin(927.8 * i + 7.915) * 5149;
+    return k - Math.floor(k);
+  };
+  var tint = ["#ff5613", "#399fff", "#9630ff", "#ffbd13"];
+  var bright = ["#ffd07a", "#ccfaff", "#e0adff", "#fff3a2"];
+  var pivot = [
+    [[0.5, 0.54], [0.5, 0.54], [0.5, 0.54], [0.49, 0.72], [0.49, 0.76], [0.49, 0.76], [0.49, 0.76], [0.48, 0.74], [0.5, 0.7]],
+    [[0.52, 0.52], [0.52, 0.52], [0.52, 0.52], [0.5, 0.55], [0.37, 0.64], [0.29, 0.69], [0.33, 0.64], [0.49, 0.52], [0.5, 0.5]],
+    Array(9).fill([0.5, 0.5]),
+    [[0.5, 0.51], [0.5, 0.51], [0.5, 0.52], [0.5, 0.55], [0.5, 0.55], [0.5, 0.55], [0.5, 0.55], [0.5, 0.55], [0.5, 0.54]]
+  ];
+  var cues = [
+    [0, 0.085, 0.15, 0.215, 0.29, 0.395, 0.51, 0.69, 0.87],
+    [0, 0.065, 0.12, 0.19, 0.29, 0.425, 0.51, 0.62, 0.82],
+    [0, 0.08, 0.17, 0.245, 0.36, 0.47, 0.56, 0.67, 0.82],
+    [0, 0.06, 0.095, 0.13, 0.18, 0.26, 0.36, 0.57, 0.78]
+  ];
+  var scale = [1.03, 0.95, 1.02, 1.24];
+  function sheet(i) {
+    const img = new Image();
+    const cells = [];
+    let finish;
+    const ready2 = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const timeout = setTimeout(finish, 4500);
+    img.onerror = () => {
+      clearTimeout(timeout);
+      finish();
+    };
+    img.onload = () => {
+      const w = img.naturalWidth / 3, h = img.naturalHeight / 3;
+      for (let n = 0; n < 9; n++) {
+        const cell = document.createElement("canvas");
+        cell.width = w;
+        cell.height = h;
+        const c = cell.getContext("2d");
+        c.drawImage(img, n % 3 * w + 2, Math.floor(n / 3) * h + 2, w - 4, h - 4, 0, 0, w, h);
+        c.globalCompositeOperation = "destination-in";
+        const mask = c.createRadialGradient(w / 2, h / 2, w * 0.29, w / 2, h / 2, w * 0.5);
+        mask.addColorStop(0, "#fff");
+        mask.addColorStop(0.38, "#ffffffe2");
+        mask.addColorStop(0.77, "#ffffff45");
+        mask.addColorStop(1, "#ffffff00");
+        c.fillStyle = mask;
+        c.fillRect(0, 0, w, h);
+        cells.push(cell);
+      }
+      clearTimeout(timeout);
+      finish();
+    };
+    img.src = art["impact-" + i];
+    return { cells, ready: ready2 };
+  }
+  var frames = [];
+  function prepareImpact(suit) {
+    if (suit != null) return (frames[suit] ??= sheet(suit)).ready;
+  }
+  function light(c, x, y, r, hex, intensity) {
+    if (intensity <= 0) return;
+    c.save();
+    c.globalAlpha *= clamp2(intensity);
+    const glow = c.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, hex);
+    glow.addColorStop(0.35, hex + "78");
+    glow.addColorStop(1, hex + "00");
+    c.fillStyle = glow;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.restore();
+  }
+  function cel(c, s, n, w, opacity) {
+    const image = frames[s]?.cells[n];
+    if (!image || opacity <= 0) return;
+    const [x, y] = pivot[s][n];
+    c.save();
+    c.globalAlpha *= clamp2(opacity);
+    c.drawImage(image, -x * w, -y * w, w, w);
+    c.restore();
+  }
+  function sequence(c, s, t, size) {
+    if (t <= 0 || t >= 1) return;
+    const times = cues[s];
+    const n = times.findLastIndex((k) => t >= k);
+    const mix2 = (t - times[n]) / ((times[n + 1] ?? 1) - times[n]);
+    const fade = clamp2(t * 13) * clamp2((1 - t) * 6);
+    const width = size * scale[s] * (0.68 + 0.32 * out(t * 3) + 0.17 * t);
+    c.save();
+    if (s === 2) c.rotate(-0.88 * t);
+    const blend = clamp2((mix2 - 0.19) / 0.81);
+    cel(c, s, n, width, fade * (1 - blend));
+    cel(c, s, n + 1, width, fade * blend);
+    c.restore();
+  }
+  function particles(c, s, t, force) {
+    for (let i = 1; i < 113 * force; i++) {
+      const age = (t - 0.15 - hash(i) * 0.19) * (1.23 + hash(i + 55) * 0.5);
+      if (age <= 0 || age >= 1) continue;
+      const power = hash(i * 37 + 6);
+      const initial = i * 2.4;
+      const a = initial + (s === 2 ? -2.85 * age : 0);
+      let r = force * (35 + power * 227) * out(age);
+      if (s === 2) r = (1 - age) * (70 + power * 183) * force;
+      const grav = s === 0 ? -132 : s === 2 ? 0 : 104;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.72 + grav * age * age;
+      const opacity = Math.sin(age * Math.PI) ** 0.6;
+      c.save();
+      c.globalAlpha *= opacity;
+      c.translate(x, y);
+      c.rotate(a + (s === 1 ? age * 5 : 0));
+      const h = (0.65 + power * 1.5) * (1 - age * 0.4);
+      const w = h * (s === 1 ? 4 : 1 + 9 * (1 - age) ** 4);
+      if (i % 6 === 0) light(c, 0, 0, 9 * h, tint[s], 0.53);
+      c.fillStyle = i % 3 ? bright[s] : tint[s];
+      c.beginPath();
+      c.moveTo(-w, 0);
+      c.lineTo(0, -h);
+      c.lineTo(w * 0.68, 0);
+      c.lineTo(0, h * 0.68);
+      c.fill();
+      c.restore();
+    }
+  }
+  function launch(c, s, src, dst, p) {
+    const k = clamp2((p - 0.155) / 0.165);
+    if (!k || k === 1) return;
+    const angle = Math.atan2(dst.y - src.y, dst.x - src.x);
+    const length = Math.hypot(dst.y - src.y, dst.x - src.x);
+    c.save();
+    c.translate(src.x, src.y);
+    c.rotate(angle);
+    c.globalAlpha *= Math.sin(Math.PI * k);
+    const end = length * k;
+    for (let i = 0; i < 27; i++) {
+      const offset = (hash(i + 213) - 0.5) * 48;
+      const tail = length * (k - 0.8 * hash(i + 8));
+      c.beginPath();
+      c.moveTo(tail, offset);
+      c.quadraticCurveTo((tail + end) / 2, offset * 2, end, 0);
+      c.strokeStyle = i % 4 ? tint[s] : bright[s];
+      c.lineWidth = 0.25 + hash(i) * 2.3;
+      c.stroke();
+    }
+    light(c, end, 0, 85, tint[s], 0.87);
+    light(c, end, 0, 24, "#fffced", 1);
+    c.restore();
+  }
+  function paintImpact(c, event, source, target, p) {
+    const s = event.suit;
+    const force = event.ace ? 1.15 : 1.03;
+    const t = clamp2((p - 0.215) / 0.785);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    const charge = Math.sin(Math.PI * clamp2((p - 0.08) / 0.31));
+    light(c, source.x, source.y, 166, tint[s], charge * 0.84);
+    launch(c, s, source, target, p);
+    c.translate(target.x, target.y);
+    if (s === 0) c.translate(0, 38);
+    if (s === 1) c.translate(-12, 15);
+    const peak = Math.sin(Math.PI * clamp2(t * 1.47));
+    light(c, 0, 0, 275 * force, tint[s], peak * 0.43);
+    sequence(c, s, t, 386 * force);
+    particles(c, s, t, force);
+    c.restore();
+  }
+  function paintAmbient(c, i, t) {
+    for (let side = 0; side < 2; side++) {
+      c.save();
+      c.translate(side ? 1600 : 0, 905);
+      c.scale(side ? -1 : 1, 1);
+      c.globalAlpha = 0.28 + 0.09 * Math.sin(t * 1.85 + side);
+      cel(c, i, [4, 5, 4, 5][i], 475, 1);
+      c.restore();
+    }
+  }
+
+  // src/impact.mjs
+  function position(node) {
+    const css = getComputedStyle(node);
+    const read = (k) => parseFloat(css.getPropertyValue("--" + k));
+    return { x: node.offsetLeft + node.offsetWidth / 2 + read("dx"), y: node.offsetTop + node.offsetHeight / 2 + read("dy") };
+  }
+  var ease = (k) => k * k * (3 - 2 * k);
+  var windowed = (p, a, b) => ease(clamp2((p - a) / (b - a)));
+  var lighting = ["sepia(.9) saturate(3.3) hue-rotate(-29deg)", "sepia(.72) saturate(3) hue-rotate(151deg)", "saturate(.2) hue-rotate(60deg)", "sepia(.95) saturate(2.8)"];
+  function createImpact(board, sound) {
+    const surface = document.createElement("canvas");
+    surface.id = "impact";
+    surface.width = 1600;
+    surface.height = 900;
+    const veil = document.createElement("div");
+    veil.id = "focus-veil";
+    surface.setAttribute("aria-hidden", "true");
+    board.append(veil, surface);
+    const c = surface.getContext("2d");
+    let running, frame;
+    function stop() {
+      if (!running) return;
+      cancelAnimationFrame(frame);
+      c.clearRect(0, 0, surface.width, surface.height);
+      for (const node of [running.src, running.dst]) {
+        node.classList.remove("striker", "struck");
+        for (const k of ["scale", "translate", "filter", "opacity", "rotate"]) node.style.removeProperty(k);
+      }
+      delete board.dataset.cut;
+      veil.style.opacity = "0";
+      running = null;
+    }
+    function start(event, { fast = false, audible = false } = {}) {
+      stop();
+      prepareImpact(event.suit);
+      const src = board.querySelector(".play" + event.source);
+      const dst = board.querySelector(".play" + event.target);
+      if (!src || !dst) return;
+      let from, to, u, v;
+      function realign() {
+        surface.width = board.offsetWidth;
+        surface.height = board.offsetHeight;
+        from = position(src);
+        to = position(dst);
+        const d = Math.hypot(to.x - from.x, to.y - from.y);
+        u = (to.x - from.x) / d;
+        v = (to.y - from.y) / d;
+      }
+      realign();
+      const duration = (event.ace ? 1700 : 1450) * (fast ? 0.82 : 1);
+      const begin = performance.now() + 300;
+      running = { src, dst, realign, end: begin + duration };
+      let started = false, hit = false;
+      function draw(now) {
+        if (now < begin) {
+          frame = requestAnimationFrame(draw);
+          return;
+        }
+        const p = Math.max(0, (now - begin) / duration);
+        if (p >= 1 || !src.isConnected || !dst.isConnected) {
+          stop();
+          return;
+        }
+        if (!started) {
+          started = true;
+          board.dataset.cut = String(event.suit);
+          src.classList.add("striker");
+          dst.classList.add("struck");
+        }
+        if (!hit && p >= 0.325) {
+          hit = true;
+          if (audible) sound(event.suit, event.ace);
+        }
+        const focus = windowed(p, 0.045, 0.245) * (1 - windowed(p, 0.71, 0.98));
+        const pull = windowed(p, 0.09, 0.23) * (1 - windowed(p, 0.235, 0.324));
+        const release = windowed(p, 0.235, 0.324) * (1 - windowed(p, 0.35, 0.68));
+        const t = clamp2((p - 0.32) / 0.68);
+        const recoil = Math.sin(t * 24) * Math.exp(-t * 8);
+        const power = event.ace ? 1 : 0.7;
+        const strike = (release * 11 - pull * 19) * power;
+        const burn = windowed(p, 0.293, 0.445) * (1 - windowed(p, 0.69, 0.97));
+        const push = (recoil * 18 + burn * 9) * power;
+        veil.style.opacity = String(focus * power);
+        src.style.translate = u * strike + "px " + v * strike + "px";
+        src.style.scale = String(1 + (0.14 * pull + 0.07 * focus - 0.04 * release) * power);
+        src.style.rotate = -3 * pull + 2 * release + "deg";
+        src.style.filter = "drop-shadow(0 0 " + (4 + 13 * focus) + "px var(--tone))";
+        dst.style.translate = u * push + "px " + v * push + "px";
+        dst.style.rotate = (recoil * 10 + burn * (event.suit === 2 ? -24 : 4)) * power + "deg";
+        const shrink = [0.12, 0.06, 0.67, 0.095][event.suit];
+        dst.style.scale = String(1 + pull * 0.09 - burn * shrink);
+        if (burn > 0) {
+          dst.style.filter = lighting[event.suit] + " brightness(" + (1 - burn * 0.79) + ")";
+          dst.style.opacity = String(1 - burn * [0.61, 0.39, 0.94, 0.42][event.suit]);
+        } else dst.style.removeProperty("filter");
+        c.clearRect(0, 0, surface.width, surface.height);
+        paintImpact(c, event, from, { x: to.x + u * push, y: to.y + v * push }, p);
+        frame = requestAnimationFrame(draw);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    return { start, stop, realign: () => running?.realign(), get remaining() {
+      return running ? Math.max(0, running.end - performance.now()) : 0;
+    } };
+  }
+
+  // src/effects.mjs
+  var tones = ["#ff3a05", "#207ffe", "#932eed", "#ffa409"];
+  function createEffects(canvas) {
+    const c = canvas.getContext("2d");
+    c.scale(canvas.width / 1600, canvas.height / 900);
+    const motes = Array.from({ length: 95 }, (_, i) => ({ x: Math.random(), y: Math.random(), k: Math.random(), side: i % 2 }));
+    let mode, frame, last = -100;
+    function draw(now) {
+      frame = requestAnimationFrame(draw);
+      if (now - last < 40) return;
+      last = now;
+      const t = now / 1e3;
+      c.clearRect(0, 0, 1600, 900);
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const x of [0, 1600]) {
+        const g = c.createLinearGradient(x, 0, x ? 1380 : 220, 0);
+        g.addColorStop(0, tones[mode] + "80");
+        g.addColorStop(1, tones[mode] + "00");
+        c.fillStyle = g;
+        c.fillRect(0, 0, 1600, 900);
+      }
+      paintAmbient(c, mode, t);
+      for (const m of motes) {
+        const speed = (mode === 1 ? 1 : -1) * (18 + m.k * 64);
+        const y = ((m.y * 900 + t * speed) % 900 + 900) % 900;
+        const dx = m.x * m.x * 285 + 17 * Math.sin(t + m.k * 16);
+        const x = m.side ? 1600 - dx : dx;
+        c.fillStyle = ["#ffac3d", "#efffff", "#e399ff", "#ffdb45"][mode];
+        c.globalAlpha = (1 - m.x * 0.76) * (0.52 + 0.44 * Math.sin(t * 2 + 18 * m.k));
+        c.beginPath();
+        c.ellipse(x, y, 0.6 + m.k, 0.8 + m.k * (mode === 1 ? 1 : 2.9), m.x - 0.5, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+    return (suit) => {
+      if (mode === suit) return;
+      prepareImpact(suit);
+      cancelAnimationFrame(frame);
+      mode = suit;
+      c.clearRect(0, 0, 1600, 900);
+      if (Number.isInteger(suit)) frame = requestAnimationFrame(draw);
+    };
+  }
+  function createSound() {
+    let context;
+    return (note, enabled) => {
+      if (!enabled || !window.AudioContext) return;
+      context ??= new AudioContext();
+      if (context.state === "suspended") context.resume().catch(() => {
+      });
+      const osc = context.createOscillator(), volume = context.createGain();
+      const now = context.currentTime;
+      osc.frequency.value = note;
+      osc.type = "sine";
+      osc.connect(volume);
+      volume.connect(context.destination);
+      volume.gain.setValueAtTime(0.045, now);
+      volume.gain.exponentialRampToValueAtTime(1e-4, now + 0.18);
+      osc.start();
+      osc.stop(now + 0.19);
+    };
+  }
+  function createCutSound() {
+    let ctx;
+    return (suit, ace) => {
+      if (!window.AudioContext) return;
+      ctx ??= new AudioContext();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {
+      });
+      const now = ctx.currentTime;
+      const hit = (type, hz, to, offset, life, volume) => {
+        const osc = ctx.createOscillator(), amp = ctx.createGain(), start = now + offset;
+        osc.type = type;
+        osc.frequency.setValueAtTime(hz, start);
+        osc.frequency.exponentialRampToValueAtTime(to, start + life);
+        amp.gain.setValueAtTime(1e-4, start);
+        amp.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+        amp.gain.exponentialRampToValueAtTime(1e-4, start + life);
+        osc.connect(amp);
+        amp.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + life);
+      };
+      function burst(start, duration, from, to, level, q = 0.75) {
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain();
+        source.buffer = buffer;
+        filter.type = "bandpass";
+        filter.Q.value = q;
+        const at = now + start;
+        filter.frequency.setValueAtTime(from, at);
+        filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+        amp.gain.setValueAtTime(1e-4, at);
+        amp.gain.exponentialRampToValueAtTime(level, at + 8e-3);
+        amp.gain.exponentialRampToValueAtTime(1e-4, at + duration);
+        source.connect(filter);
+        filter.connect(amp);
+        amp.connect(ctx.destination);
+        source.start(at);
+        source.stop(at + duration);
+      }
+      hit("sine", 139, 38, 0, 0.56, ace ? 0.2 : 0.115);
+      burst(0, 0.42, 2400, 114, 0.25);
+      if (suit === 0) {
+        burst(0.025, 0.92, 1100, 96, 0.38, 0.58);
+        for (let i = 0; i < 10; i++) burst(0.12 + i * 0.044, 0.049, 4200, 260, 0.05);
+      }
+      if (suit === 1) burst(0.24, 0.52, 6800, 2300, 0.13, 1.5);
+      if (suit === 2) burst(0.01, 0.78, 220, 2550, 0.32, 3.4);
+      if (suit === 3) {
+        burst(0, 0.16, 6800, 440, 0.25);
+        burst(0.06, 0.95, 345, 56, 0.46, 0.52);
+        burst(0.19, 0.28, 1200, 83, 0.22, 0.62);
+      }
+      if (suit === 0) hit("triangle", 380, 50, 0.02, 0.45, 0.09);
+      if (suit === 1) for (const [i, f] of [1175, 1760, 2349, 3520].entries()) hit("sine", f, f * 0.98, 0.035 * i, 0.6, 0.046);
+      if (suit === 2) {
+        hit("sine", 440, 73, 0, 0.62, 0.12);
+        hit("triangle", 233, 55, 0.05, 0.61, 0.06);
+      }
+      if (suit === 3) for (const t of [0, 0.08, 0.16]) hit("triangle", 840, 68, t, 0.09, 0.024);
+      if (ace) hit("sine", 698, 697, 0.15, 0.74, 0.04);
+    };
+  }
+
+  // src/loading.mjs
+  var ready = /* @__PURE__ */ new Map();
+  var hosted = art["Ates-A"].startsWith("./assets/");
+  async function loadDeck(table) {
+    const ids = ["masa" + table, ...Object.keys(art).filter((id) => !id.startsWith("impact-") && !id.startsWith("masa"))];
+    const loader = document.createElement("div");
+    loader.id = "deck-loading";
+    loader.innerHTML = star + '<h1>Batak</h1><div>D\xF6rt Element</div><progress max="' + ids.length + '" value="0"></progress><span role="status">Kartlar haz\u0131rlan\u0131yor\u2026</span>';
+    document.body.append(loader);
+    const meter = loader.querySelector("progress");
+    const status = loader.querySelector("span");
+    const load = async (id) => {
+      if (!ready.has(id)) {
+        const img = new Image();
+        img.src = art[id];
+        await img.decode();
+        ready.set(id, img);
+      }
+      meter.value++;
+    };
+    while (ready.size < ids.length) {
+      meter.value = 0;
+      const result = await Promise.allSettled(ids.map(load));
+      if (result.every((r) => r.status === "fulfilled")) break;
+      status.innerHTML = "Baz\u0131 kartlar y\xFCklenemedi.<br><button>Tekrar dene</button>";
+      await new Promise((resolve) => status.querySelector("button").onclick = resolve);
+      status.textContent = "Kartlar haz\u0131rlan\u0131yor\u2026";
+    }
+    loader.remove();
+  }
+
+  // src/main.mjs
+  var prefs = { table: 2, fast: false, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, sound: true };
+  try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem("batak.preferences.v1") || "{}"));
+  } catch {
+  }
+  var save = () => {
+    try {
+      localStorage.setItem("batak.preferences.v1", JSON.stringify(prefs));
+    } catch {
+    }
+  };
+  var effects = createEffects(el("magic"));
+  var tone = createSound();
+  var impact = createImpact(el("board"), createCutSound());
+  var gather = createGather(el("board"));
+  function resize() {
+    const board = el("board");
+    const { clientWidth: w, clientHeight: h } = document.documentElement;
+    if (!w || !h) return;
+    const portrait = h > w;
+    const width = portrait ? 780 : 1600;
+    const height = portrait ? Math.max(1310, Math.round(h * width / w)) : 900;
+    board.classList.toggle("vertical", portrait);
+    board.style.setProperty("--height", height + "px");
+    board.style.setProperty("--scale", Math.min(w / width, h / height));
+    impact.realign();
+    gather.realign();
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  window.addEventListener("pageshow", resize);
+  new ResizeObserver(resize).observe(document.documentElement);
+  var state = deal();
+  var pick = state.rules.min;
+  var timer;
+  var panel = null;
+  var loading = hosted;
+  var sounds = { bid: 387, trump: 660, play: 285, collect: 507 };
+  var clock = createClock({
+    paint: paintClock,
+    warn: (n) => tone(n === 1 ? 950 : 740, prefs.sound),
+    expire: () => advance(timeoutMove(viewFor(state, 0), actions(state)))
+  });
+  function update(cut = null) {
+    if (loading) return;
+    clearTimeout(timer);
+    if (state.phase !== "collect") gather.clear();
+    if (!state.trick.length || !prefs.fx || document.hidden) impact.stop();
+    render(state, prefs, pick);
+    if (cut && prefs.fx && !document.hidden) impact.start(cut, { fast: prefs.fast, audible: prefs.sound });
+    effects(prefs.fx ? state.trump : null);
+    if (state.phase === "result") {
+      openPanel("result");
+      return;
+    }
+    if (panel || document.hidden) {
+      clock.pause();
+      gather.pause();
+      return;
+    }
+    if (state.phase === "collect") {
+      const wait = gather.run(state.turn, prefs.fast, impact.remaining);
+      timer = setTimeout(() => advance(actions(state)[0]), wait);
+      return;
+    }
+    if (state.turn === 0) {
+      if (clock.active) clock.resume();
+      else clock.start(turnPlan(state.phase));
+      return;
+    }
+    const delay = state.phase === "trump" ? 1100 : 710;
+    timer = setTimeout(() => {
+      const legal = actions(state);
+      advance(choose(viewFor(state, state.turn), legal));
+    }, Math.max(prefs.fast ? Math.max(320, delay * 0.34) : delay, impact.remaining));
+  }
+  function advance(move) {
+    clock.stop();
+    apply(state, move);
+    if (state.phase === "bid") pick = actions(state)[1].value;
+    tone(sounds[move.type], prefs.sound);
+    const cut = move.type === "play" && state.phase === "collect" ? detectCut(state.trick, state.trump) : null;
+    if (cut && prefs.fx && hosted) {
+      render(state, prefs, pick);
+      loading = true;
+      el("board").inert = true;
+      prepareImpact(cut.suit).finally(() => {
+        el("board").inert = false;
+        loading = false;
+        update(cut);
+      });
+    } else update(cut);
+  }
+  function openPanel(key) {
+    clearTimeout(timer);
+    clock.pause();
+    if (key) {
+      impact.stop();
+      gather.pause();
+    }
+    panel = key;
+    el("layer").hidden = !key;
+    for (const child of el("board").children) if (child !== el("layer")) child.inert = !!key;
+    if (key) modal(key, state, prefs);
+    else update();
+  }
+  function restart(fresh) {
+    clock.stop();
+    state = fresh ? deal() : nextDeal(state);
+    pick = state.rules.min;
+    openPanel(null);
+  }
+  var controls = {
+    offer: () => advance({ type: "bid", value: pick }),
+    pass: () => advance({ type: "bid", value: 0 }),
+    close: () => openPanel(null),
+    next: () => restart(state.winner !== null),
+    restart: () => restart(true)
+  };
+  var preferences = { speed: "fast", sound: "sound", effects: "fx" };
+  el("board").addEventListener("click", (e) => {
+    if (e.target === el("layer") && panel !== "result") {
+      openPanel(null);
+      return;
+    }
+    const button = e.target.closest("button");
+    if (!button || button.disabled || panel && !el("layer").contains(button)) return;
+    const { ui: ui2, bid, trump, card: card2, table } = button.dataset;
+    if (table !== void 0) {
+      prefs.table = Number(table);
+      save();
+      openPanel(null);
+      return;
+    }
+    if (ui2 in preferences) {
+      const key = preferences[ui2];
+      prefs[key] = !prefs[key];
+      save();
+      effects(prefs.fx ? state.trump : null);
+      tone(495, prefs.sound);
+      openPanel("settings");
+      return;
+    }
+    if (ui2) {
+      if (controls[ui2]) controls[ui2]();
+      else openPanel(ui2);
+      return;
+    }
+    if (state.turn !== 0) return;
+    if (bid !== void 0) {
+      pick = Number(bid);
+      tone(420, prefs.sound);
+      update();
+    }
+    if (trump !== void 0) advance({ type: "trump", value: Number(trump) });
+    if (card2) advance({ type: "play", value: card2 });
+  });
+  window.addEventListener("keydown", (e) => {
+    if (!loading && e.key === "Escape" && panel !== "result") openPanel(panel ? null : "settings");
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!panel) update();
+  });
+  if (hosted) loadDeck(prefs.table).then(() => {
+    loading = false;
+    update();
+  });
+  else update();
+})();
+</script></body></html>
