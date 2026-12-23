@@ -500,7 +500,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var remainingCards = (revealed, picked) => revealed.filter((c) => !picked.includes(c.id));
   function validExchange(view, draft) {
     const { picked, discard } = draft || {};
-    if (!Array.isArray(picked) || !Array.isArray(discard) || picked.length > 4 || discard.length > picked.length) return false;
+    if (!Array.isArray(picked) || !Array.isArray(discard) || picked.length > view.revealed.length || discard.length > picked.length) return false;
     const available = new Set(view.revealed.map((c) => c.id));
     const own = new Set(view.hand.map((c) => c.id));
     return new Set(picked).size === picked.length && new Set(discard).size === discard.length && picked.every((id) => available.has(id)) && discard.every((id) => own.has(id) && (!available.has(id) || picked.includes(id)));
@@ -509,7 +509,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const out2 = [...discard, ...remainingCards(view.revealed, picked).map((c) => c.id)];
     const cost = (c) => c.rank + (c.suit === view.trump ? 20 : 0);
     const candidates = view.hand.filter((c) => !out2.includes(c.id) && !picked.includes(c.id)).sort((a, b) => cost(a) - cost(b));
-    return { type: "bury", value: out2.concat(candidates.slice(0, 4 - out2.length).map((c) => c.id)) };
+    return { type: "bury", value: out2.concat(candidates.slice(0, view.revealed.length - out2.length).map((c) => c.id)) };
   }
 
   // src/rules.mjs
@@ -518,7 +518,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var card = (suit, rank) => ({ suit, rank, id: suits[suit] + "-" + ranks[rank - 2] });
   var deck = () => suits.flatMap((_, s) => ranks.map((_2, i) => card(s, i + 2)));
   var validHand = (hand2) => hand2.some((c) => c.rank >= 11);
-  function legalCards(hand2, trick, trump2, broken) {
+  function legalCards(hand2, trick, trump2, broken, winner = winningPlay) {
     if (!trick.length) {
       const plain = hand2.filter((c) => c.suit !== trump2);
       return broken || !plain.length ? hand2 : plain;
@@ -527,7 +527,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const suit = hand2.some((c) => c.suit === led) ? led : trump2;
     const matching = hand2.filter((c) => c.suit === suit);
     if (!matching.length) return hand2;
-    const leader = winningPlay(trick, trump2).card;
+    const leader = winner(trick, trump2).card;
     if (leader.suit !== suit) return matching;
     const higher = matching.filter((c) => c.rank > leader.rank);
     return higher.length ? higher : matching;
@@ -549,9 +549,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const high = Math.max(...scores);
     return scores.flatMap((score, seat2) => score === high ? [seat2] : []);
   }
-  var classic = Object.freeze({ id: "classic", name: "Klasik", seats: 4, size: 13, min: 5, forced: 4, rounds: 11, validHand, legalCards, winningPlay, points, matchWinners });
+  var reserveSize = (rules) => suits.length * ranks.length - rules.seats * rules.size;
+  var classic = Object.freeze({ id: "classic", name: "Klasik", seats: 4, size: 13, min: 5, forced: 4, rounds: 11, paired: false, validHand, legalCards, winningPlay, points, matchWinners });
   var partner = (seat2) => (seat2 + 2) % 4;
-  var teamTotals = (taken) => [taken[0] + taken[2], taken[1] + taken[3]];
+  var teamTotals = (taken) => [0, 1].map((i) => taken[i] + taken[partner(i)]);
   function teamPoints(taken, owner, bid) {
     const totals = points(teamTotals(taken), owner % 2, bid);
     return [...totals, ...totals];
@@ -559,10 +560,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var modes = Object.freeze({
     classic,
     buried: Object.freeze({ ...classic, id: "buried", name: "G\xF6mmeli", seats: 3, size: 16, min: 8, forced: 7 }),
-    teams: Object.freeze({ ...classic, id: "teams", name: "E\u015Fli", min: 8, forced: 7, points: teamPoints })
+    teams: Object.freeze({ ...classic, id: "teams", name: "E\u015Fli", paired: true, min: 8, forced: 7, points: teamPoints })
   });
   var getMode = (id) => Object.hasOwn(modes, id) ? modes[id] : classic;
-  var openSeat = (s) => s.rules.id === "teams" && s.trump !== null ? partner(s.owner) : null;
+  var openSeat = (s) => s.rules.paired && s.trump !== null ? partner(s.owner) : null;
   var controller = (s) => s.phase === "play" && s.turn === openSeat(s) ? s.owner : s.turn;
 
   // src/game.mjs
@@ -616,10 +617,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   function viewFor(s, seat2) {
     const { hands, rules, kitty, ...publicState } = s;
     const open = openSeat(s);
-    return { ...publicState, mode: rules.id, open, exposed: open === null ? [] : hands[open], hand: hands[seat2], seat: seat2, counts: hands.map((h) => h.length) };
+    return { ...publicState, mode: rules.id, paired: rules.paired, winningPlay: rules.winningPlay, open, exposed: open === null ? [] : hands[open], hand: hands[seat2], seat: seat2, counts: hands.map((h) => h.length) };
   }
   var choices = (type, values) => values.map((value) => ({ type, value }));
-  function actions(s) {
+  function actions(s, draft) {
     switch (s.phase) {
       case "bid": {
         const start = Math.max(s.rules.min, s.bid + 1);
@@ -627,10 +628,14 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       }
       case "trump":
         return choices("trump", suits.map((_, i) => i));
-      case "bury":
-        return choices("select", s.hands[s.turn].map((c) => c.id));
+      case "bury": {
+        const view = viewFor(s, s.turn);
+        const choice = draft ?? newExchange();
+        if (!validExchange(view, choice) || choice.picked.length !== choice.discard.length) return [];
+        return [finishExchange(view, choice)];
+      }
       case "play":
-        return choices("play", s.rules.legalCards(s.hands[s.turn], s.trick, s.trump, s.broken).map((c) => c.id));
+        return choices("play", s.rules.legalCards(s.hands[s.turn], s.trick, s.trump, s.broken, s.rules.winningPlay).map((c) => c.id));
       case "collect":
         return choices("collect", [null]);
       default:
@@ -697,7 +702,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   function isLegal(s, action) {
     if (s.phase === "bury") {
       const ids = action?.value;
-      return action?.type === "bury" && Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4 && ids.every((id) => s.hands[s.turn].some((c) => c.id === id));
+      return action?.type === "bury" && Array.isArray(ids) && ids.length === s.revealed.length && new Set(ids).size === ids.length && ids.every((id) => s.hands[s.turn].some((c) => c.id === id));
     }
     return actions(s).some((m) => m.type === action?.type && m.value === action.value);
   }
@@ -725,9 +730,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       const master = (c) => 14 - c.rank === spent.filter((x) => x.suit === c.suit && x.rank > c.rank).length;
       return hand2.find((c) => master(c) && c.suit !== v.trump) || hand2.find((c) => v.owner === v.seat && c.suit === v.trump && master(c)) || hand2[0];
     }
-    const wins = (c) => winningPlay([...v.trick, { card: c, seat: v.seat }], v.trump).seat === v.seat;
+    const winner = v.winningPlay ?? winningPlay;
+    const wins = (c) => winner([...v.trick, { card: c, seat: v.seat }], v.trump).seat === v.seat;
     const winners = hand2.filter(wins);
-    if (v.mode === "teams" && winningPlay(v.trick, v.trump).seat === (v.seat + 2) % 4) return hand2[0];
+    if (v.paired && winner(v.trick, v.trump).seat === partner(v.seat)) return hand2[0];
     if (v.trick.length < v.counts.length - 1 && winners.length && winners[0].suit !== v.trump)
       return winners.find((c) => c.rank === 14) || winners.at(-1);
     return winners[0] || hand2[0];
@@ -736,7 +742,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const find = (value) => legal.find((m) => m.value === value);
     if (v.phase === "bury") {
       const cost = (c) => c.rank + (c.suit === v.trump ? 30 : 0) + v.hand.filter((x) => x.suit === c.suit).length * 0.3;
-      return { type: "bury", value: [...v.hand].sort((a, b) => cost(a) - cost(b)).slice(0, 4).map((c) => c.id) };
+      return { type: "bury", value: [...v.hand].sort((a, b) => cost(a) - cost(b)).slice(0, v.revealed.length).map((c) => c.id) };
     }
     if (v.phase === "collect") return legal[0];
     if (v.phase === "play") return find(selectPlay(v, legal).id);
@@ -744,7 +750,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const best = Math.max(...power);
     if (v.phase === "trump") return find(power.indexOf(best));
     const minimum = legal[1];
-    return minimum && minimum.value <= Math.round(best + (v.mode === "teams" ? 3 : v.mode === "buried" ? 1.5 : 0)) ? minimum : legal[0];
+    return minimum && minimum.value <= Math.round(best + (v.paired ? 3 : v.mode === "buried" ? 1.5 : 0)) ? minimum : legal[0];
   }
 
   // src/turn.mjs
@@ -919,15 +925,125 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var icon = (k) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' + lines[k] + '"/></svg>';
   var star = '<svg viewBox="0 0 100 100" class="star">' + [0, 90, 180, 270].map((a) => '<path transform="rotate(' + a + ' 50 50)" fill="currentColor" fill-rule="evenodd" d="M50 1 66 26 50 46 34 26Z M50 12 43 26 50 38 57 26Z M70 30 92 8 79 32 57 43Z"/>').join("") + '<path d="M50 42 58 50 50 58 42 50Z" fill="currentColor"/></svg>';
 
-  // src/view.mjs
+  // src/view-kit.mjs
   var el = (id) => document.getElementById(id);
-  var roster = people;
-  var pack = getDeck();
-  var seatName = (i) => roster[i][0];
   var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
-  var nav = (key, label2) => ui(key, icon(key), "nav", label2);
-  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${pack.image(c)}" alt="${pack.name(c)}">`;
   var label = (txt) => `<div class="eyebrow">${txt}</div>`;
+  var roundLabel = (s) => "Tur " + s.round + " / " + s.rules.rounds;
+  function tableContext(s = {}, prefs2 = {}) {
+    const pack = getDeck(prefs2.deck);
+    const roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
+    const seatName = (i) => roster[i][0];
+    const face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${pack.image(c)}" alt="${pack.name(c)}">`;
+    return { pack, roster, seatName, face };
+  }
+
+  // src/guide.mjs
+  function guide(s) {
+    const seconds2 = (phase) => turnPlan(phase).ms / 1e3;
+    const pairs = decks[0].suits.map((e, i) => e.name + " = " + decks[1].suits[i].name).join(" \xB7 ");
+    const opponents = s.rules.paired ? "Rakip tak\u0131m ald\u0131\u011F\u0131" : "Di\u011Fer oyuncular ald\u0131klar\u0131";
+    const player = s.rules.paired ? "tak\u0131m" : "oyuncu";
+    return `<div class="guide">${reserveSize(s.rules) ? `<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye ${s.size} kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip ${seconds2("bury")} saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>` : s.rules.paired ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
+  <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
+  <p><b>Koz</b> \u0130haleyi alan kozu se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer t\xFCrleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
+  <p><b>El</b> \u0130lk kartla ayn\u0131 t\xFCrden oyna ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse o t\xFCrden istedi\u011Fin kart\u0131 at. Elinde o t\xFCr yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan t\xFCr\xFCn en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
+  <p><b>S\xFCre</b> \u0130halede ${seconds2("bid")}, koz se\xE7iminde ${seconds2("trump")}, kart oynarken ${seconds2("play")} saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da ${seconds2("play")} saniyen var.</p>
+  <p><b>Puan</b> \u0130haleyi ald\u0131ysan teklifini tutturunca teklifin 10 kat\u0131n\u0131, fazladan her el i\xE7in 1 puan daha kazan\u0131rs\u0131n. \xD6rne\u011Fin 8 deyip 10 al\u0131rsan 82 puan kazan\u0131rs\u0131n. ${opponents} her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan ${player} ihale say\u0131s\u0131n\u0131n 10 kat\u0131n\u0131 kaybeder.</p>
+  <p><b>Ma\xE7</b> Her turda ${s.size} el oynan\u0131r. ${s.rules.rounds} turun sonunda en y\xFCksek toplam puan kazan\u0131r. E\u015Fitlikte liderler birincili\u011Fi payla\u015F\u0131r.</p>
+  <p><b>Kart destesi</b> Masa ve kartlar men\xFCs\xFCnden veya Ayarlar\u2019dan desteni de\u011Fi\u015Ftirebilirsin. Ayn\u0131 masada iki deste de kullan\u0131labilir.</p><p>${pairs}</p></div>`;
+  }
+
+  // src/panels.mjs
+  var signed = (n) => n > 0 ? "+" + n : String(n);
+  function resultTitle({ winners, rules }, seatName) {
+    if (rules.paired && winners.length) return winners.length === rules.seats ? "Tak\u0131mlar berabere" : winners.includes(0) ? "Tak\u0131m\u0131n kazand\u0131!" : "Rakip tak\u0131m kazand\u0131";
+    if (!winners.length) return "Tur tamamland\u0131";
+    if (winners.length > 1) return "Birincilik payla\u015F\u0131ld\u0131";
+    return winners[0] === 0 ? "Ma\xE7\u0131 kazand\u0131n!" : seatName(winners[0]) + " kazand\u0131";
+  }
+  function standings(s, result, seatName) {
+    const teams = s.rules.paired;
+    const scores = teams ? s.scores.slice(0, 2) : s.scores;
+    const taken = teams ? teamTotals(s.taken) : s.taken;
+    const who = (i) => teams ? seatName(i) + " + " + seatName(partner(i)) : seatName(i);
+    const owner = teams && s.owner !== null ? s.owner % 2 : s.owner;
+    const rows = scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${who(i)} ${owner === i ? icon("crown") : ""}</td><td>${taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
+    return "<table><thead><tr><th>" + (teams ? "Tak\u0131m" : "Oyuncu") + "</th><th>El</th>" + (result ? "<th>Bu tur</th>" : "") + "<th>Toplam</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function deckPicker(pack) {
+    const deckOptions = decks.map((d) => {
+      const sample = [card(1, 13), card(0, 14)].map((c) => `<img src="${d.image(c)}" draggable="false" alt="">`).join("");
+      return `<button type="button" data-deck="${d.id}" aria-pressed="${d.id === pack.id}"><span aria-hidden="true">${sample}</span>${d.title}</button>`;
+    }).join("");
+    return `<div class="deck-picker" role="group" aria-label="Kart destesi">
+    <h3>Kart destesi</h3><div>${deckOptions}</div><small role="status"></small></div>`;
+  }
+  function turnNote(s) {
+    const remaining = controller(s) === 0 && el("seconds")?.textContent;
+    return remaining ? `S\u0131ra sende \xB7 <b id="settings-seconds" role="timer">${remaining}</b> saniye kald\u0131` : "\xC7evrim i\xE7i ma\xE7ta s\xFCre i\u015Flemeye devam eder.";
+  }
+  function modal(key, s, prefs2, selectedMode2 = s.rules.id) {
+    const { pack, face, seatName } = tableContext(s, prefs2);
+    const result = key === "result";
+    const title = { scores: "Puan tablosu", tables: "Masa ve kartlar", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", result: resultTitle(s, seatName) }[key];
+    let body = "";
+    if (result || key === "scores") {
+      body = label(roundLabel(s)) + standings(s, result, seatName);
+      if (!s.rules.paired && s.winners.length > 1) body += "<p>" + s.winners.map(seatName).join(" \xB7 ") + "</p>";
+      if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + pack.suits[s.trump].name : "") + "</p>";
+      if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
+      if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
+    }
+    if (key === "tables") {
+      const choices2 = venues.map((name, i) => `<button data-table="${i}" class="venue" aria-pressed="${prefs2.table === i}"><img draggable="false" alt="" src="${art2["masa" + i]}"><span>${name}</span></button>`).join("");
+      body = `<div class="venue-picker" role="group" aria-label="Masa g\xF6r\xFCn\xFCm\xFC">
+      <h3>Masa g\xF6r\xFCn\xFCm\xFC</h3><div class="venue-grid">${choices2}</div></div>
+      ${deckPicker(pack)}
+      <div class="appearance-footer"><div>${s.players ? turnNote(s) : "Se\xE7imlerin otomatik kaydedilir."}</div>
+        ${ui("close", "Oyuna d\xF6n" + icon("right"), "gold return-game")}</div>`;
+    }
+    if (key === "help") body = guide(s);
+    if (key === "settings") {
+      const online2 = !!s.players;
+      const web = location.protocol.startsWith("http");
+      const options = [["sound", "Oyun sesi", prefs2.sound], ["effects", "Koz efektleri", prefs2.fx]];
+      if (!online2) options.push(["speed", "H\u0131zl\u0131 botlar", prefs2.fast]);
+      const preferences = options.map(([key2, text, on]) => `<button type="button" role="switch" aria-checked="${on}" data-ui="${key2}" class="setting">
+        ${icon(key2)}<span>${text}</span><i aria-hidden="true"></i></button>`).join("");
+      const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
+      const create = web ? '<a class="gold" href="' + roomUrl + '">' + icon("group") + "Oda kur</a>" : "";
+      const game = online2 ? `<div class="current-mode">${modeIcon(s.rules.id)}
+        <div><strong>${s.rules.name}</strong><small>${modeCount(s.rules)} \xB7 \xC7evrim i\xE7i</small></div></div>
+        <div class="mode-description">${turnNote(s)}</div>
+        <div class="row">${ui("leave", icon("leave") + "Masadan ayr\u0131l", "secondary")}</div>` : `<div class="mode-grid" role="group" aria-label="Oyun modu">
+        ${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">${modeTile(m)}</button>`).join("")}
+      </div>
+      <div class="mode-description" aria-live="polite">${modeDescription[selectedMode2]}</div>
+      <div class="row">${ui("reset", icon("bot") + "Botlarla oyna", web ? "secondary" : "gold")}${create}</div>
+      <div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 biter.</div>`;
+      body = `<div class="settings${online2 ? " online" : ""}">
+      <div class="match-options"><h2>${online2 ? "Mevcut masa" : "Oyun modu"}</h2>${game}</div>
+      <div class="preferences"><h2>Tercihler</h2>${preferences}${deckPicker(pack)}</div></div>`;
+    }
+    if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
+    if (key === "last") {
+      const h = s.history.at(-1);
+      body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
+      const winning = h.plays.find((p) => p.seat === h.winner).card;
+      const reason = winning.suit === s.trump ? "En y\xFCksek koz" : "Koz at\u0131lmad\u0131 \xB7 En y\xFCksek " + pack.suits[winning.suit].name + " kart\u0131";
+      body += "<p>" + reason + " \xB7 " + pack.name(winning) + "</p>";
+    }
+    const layer = el("layer");
+    layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
+    if (key === "settings" || key === "tables") layer.querySelector("section").classList.add("settings-panel");
+    if (key === "tables") layer.querySelector("section").classList.add("appearance-panel");
+    layer.hidden = false;
+    layer.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  // src/view.mjs
+  var nav = (key, label2) => ui(key, icon(key), "nav", label2);
   function paintClock(n, ratio) {
     const portrait = el("me").querySelector(".portrait");
     portrait.classList.add("timed");
@@ -938,19 +1054,19 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const inSettings = el("settings-seconds");
     if (inSettings && inSettings.textContent !== String(n)) inSettings.textContent = n;
   }
-  function seat(v, i) {
+  function seat(v, i, { roster }) {
     const [name, id, x, y] = roster[i];
     const active = v.turn === i && v.phase !== "result";
     const bid = v.bids[i];
     let info = v.phase === "bid" || v.phase === "trump" ? bid === null ? "" : bid === 0 ? "Pas" : bid + " el" : v.taken[i] + (v.owner === i ? " / " + v.bid : "") + " el";
-    if (v.mode === "teams" && v.trump !== null) {
-      const total = v.taken[i] + v.taken[(i + 2) % 4];
+    if (v.paired && v.trump !== null) {
+      const total = v.taken[i] + v.taken[partner(i)];
       info = total + (i % 2 === v.owner % 2 ? " / " + v.bid : "") + " el";
     }
     if (v.phase === "collect" && active) info = "Eli ald\u0131";
     return `<div class="seat seat${i} ${active ? "active" : ""}">
     <div class="portrait" style="background-image:url('${art2[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : ""}</div>
-    <div class="name">${v.owner === i ? icon("crown") : ""}${v.mode === "teams" && i === 2 ? "E\u015Fin \xB7 " : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></div>`;
+    <div class="name">${v.owner === i ? icon("crown") : ""}${v.paired && i === partner(0) ? "E\u015Fin \xB7 " : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></div>`;
   }
   function backs(n, i) {
     const cards = Array.from({ length: n }, (_, j) => {
@@ -959,7 +1075,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }).join("");
     return '<div class="rack rack' + i + '">' + cards + "</div>";
   }
-  function hand(v, available, selection) {
+  function hand(v, available, selection, { pack, face }) {
     const allowed2 = new Set(available.map((m) => m.value));
     const bury2 = v.phase === "bury" && v.turn === 0;
     const shown = v.phase === "play" && v.turn === 0 && v.open !== 0;
@@ -978,7 +1094,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       return `<button class="face ${cls}" data-card="${c.id}" aria-label="${pack.name(c)}" ${bury2 ? 'aria-pressed="' + chosen + '"' : ok ? "" : "disabled"} style="${mobile}--x:${k * stride}px;--y:${k * k * (v.hand.length > 13 ? 0.61 : 1.48)}px;--r:${k * (v.hand.length > 13 ? 1.46 : 2.22)}deg;--width:${i === v.hand.length - 1 ? 143 : Math.min(143, stride)}px">${face(c)}</button>`;
     }).join("");
   }
-  function openHand(v, legal) {
+  function openHand(v, legal, { pack, seatName, face }) {
     if (!v.open || !v.exposed.length) return "";
     const control = v.phase === "play" && v.owner === 0 && v.turn === v.open;
     const text = v.open === 2 ? seatName(v.open) + " \xB7 A\xE7\u0131k el" : "<span>" + seatName(v.open) + "</span>A\xE7\u0131k el";
@@ -1002,7 +1118,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       ], { duration: 320, delay: i * 42, easing: "cubic-bezier(.2,.72,.27,1)", fill: "backwards" });
     });
   }
-  function center(v, legal, pick2, { picked, discard }) {
+  function center(v, legal, pick2, { picked, discard }, { pack, seatName, face }) {
     const own = v.turn === 0;
     const name = seatName(v.turn);
     if (v.phase === "bury") {
@@ -1015,7 +1131,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       const all = left.length ? ui("takeAll", "T\xFCm\xFCn\xFC al", picked.length ? "secondary" : "gold") : "";
       const missing = picked.length - discard.length;
       const confirm = picked.length ? `<button class="gold" data-ui="bury" ${missing ? "disabled" : ""}>Onayla \xB7 ${discard.length}/${picked.length}</button>` : ui("bury", "Elimi koru", "secondary");
-      const timeout = !picked.length ? "S\xFCre dolunca ilk 16 kart\u0131n kal\u0131r." : missing ? "S\xFCre dolunca " + missing + " d\xFC\u015F\xFCk kart otomatik se\xE7ilir." : "S\xFCre dolunca se\xE7imin onaylan\u0131r.";
+      const timeout = !picked.length ? "S\xFCre dolunca ilk " + v.size + " kart\u0131n kal\u0131r." : missing ? "S\xFCre dolunca " + missing + " d\xFC\u015F\xFCk kart otomatik se\xE7ilir." : "S\xFCre dolunca se\xE7imin onaylan\u0131r.";
       return summary + reveal + '<div class="row exchange">' + undo + all + confirm + '</div><div class="expiry-note">' + timeout + "</div>";
     }
     if (v.phase === "bid") {
@@ -1030,12 +1146,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
     return "";
   }
-  function prompt(v, legal, { picked, discard }) {
+  function prompt(v, legal, { picked, discard }, { pack, seatName }) {
     if (v.phase === "collect") return v.turn === 0 ? "Eli ald\u0131n" : seatName(v.turn) + " eli ald\u0131";
     if (v.phase === "bury" && v.turn === 0) {
       if (!picked.length) return "Almak istedi\u011Fin karta dokun";
       const left = picked.length - discard.length;
-      return left ? "Elinden " + left + (discard.length ? " kart daha se\xE7" : " kart se\xE7") : picked.length === 4 ? "\u0130\u015Faretledi\u011Fin d\xF6rt kart g\xF6m\xFClecek" : "\u0130\u015Faretlediklerin ve masada kalanlar g\xF6m\xFClecek";
+      return left ? "Elinden " + left + (discard.length ? " kart daha se\xE7" : " kart se\xE7") : picked.length === v.revealed.length ? "\u0130\u015Faretledi\u011Fin d\xF6rt kart g\xF6m\xFClecek" : "\u0130\u015Faretlediklerin ve masada kalanlar g\xF6m\xFClecek";
     }
     if (v.phase !== "play") return "";
     if (v.open === 0) return "Elin a\xE7\u0131k \xB7 " + seatName(v.owner) + " iki eli oynuyor";
@@ -1047,7 +1163,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const suit = allowed2[0].suit;
     const led = v.trick[0].card.suit;
     if (suit !== led && suit !== v.trump) return "S\u0131ra sende \xB7 Serbest kart";
-    const leader = winningPlay(v.trick, v.trump).card;
+    const leader = v.winningPlay(v.trick, v.trump).card;
     if (suit === led && leader.suit !== led) return "Koz at\u0131ld\u0131 \xB7 \u0130stedi\u011Fin " + pack.suits[led].name + " kart\u0131n\u0131 oyna";
     const mustRaise = leader.suit === suit && allowed2.every((c) => c.rank > leader.rank);
     return "S\u0131ra sende \xB7 " + pack.suits[suit].name + (mustRaise ? " y\xFCkselt" : " oyna");
@@ -1083,7 +1199,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (from) button.animate([{ transform: from }, {}], { delay: 55, duration: 185, easing: "ease-out", fill: "backwards" });
     }
   }
-  function renderTrick(v, origin) {
+  function renderTrick(v, origin, { pack, face } = tableContext()) {
     const box = el("table");
     if (!v.trick.length) box.replaceChildren();
     for (const { seat: i, card: c } of v.trick) {
@@ -1104,14 +1220,14 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     el("land").style.backgroundImage = 'url("' + art2["masa" + index] + '")';
   }
   function render(s, prefs2, pick2, exchange2 = { picked: [], discard: [] }) {
-    pack = getDeck(prefs2.deck);
+    const context = tableContext(s, prefs2);
+    const { pack } = context;
     const { picked, discard: selection } = exchange2;
     const v = viewFor(s, 0), legal = controller(s) === 0 ? actions(s) : [];
     if (v.phase === "bury" && v.owner === 0) {
       const onTable = new Set(remainingCards(v.revealed, picked).map((c) => c.id));
       v.hand = v.hand.filter((c) => !onTable.has(c.id));
     }
-    roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
     const board = el("board");
     const origin = capturePlay(v, board);
     board.dataset.style = pack.id;
@@ -1125,133 +1241,57 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     el("hud").innerHTML = `<div class="brand">${modeIcon(s.rules.id)}<div><b>${v.mode === "classic" ? "Batak" : s.rules.name}</b><small>${roundLabel(s)}</small></div></div>
    ${s.players ? '<span class="live-count">\u25CF ' + s.players.filter(Boolean).length + " / " + v.counts.length + "</span>" : ""}
    <nav>${nav("tables", "Masa ve kartlar")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
-    const reserve = v.mode === "buried" && v.trump === null ? '<div class="reserve" aria-label="4 kapal\u0131 kart">' + backs(4, 2) + "</div>" : "";
-    el("players").innerHTML = reserve + v.counts.map((n, i) => i ? (i === v.open ? "" : backs(n, i)) + seat(v, i) : "").join("") + openHand(v, legal);
+    const count = reserveSize(s.rules);
+    const reserve = count && v.trump === null ? '<div class="reserve" aria-label="' + count + ' kapal\u0131 kart">' + backs(count, 2) + "</div>" : "";
+    el("players").innerHTML = reserve + v.counts.map((n, i) => i ? (i === v.open ? "" : backs(n, i)) + seat(v, i, context) : "").join("") + openHand(v, legal, context);
     const rack = el("hand");
     const handKey = [pack.id, selection.join(","), v.phase === "bury", v.open, v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
     if (rack.dataset.hand !== handKey) {
-      rack.innerHTML = hand(v, legal, selection);
+      rack.innerHTML = hand(v, legal, selection, context);
       rack.dataset.hand = handKey;
     }
-    el("action").innerHTML = center(v, legal, pick2, exchange2);
+    el("action").innerHTML = center(v, legal, pick2, exchange2, context);
     const me = el("me");
     if (v.phase === "bury" && v.turn === 0 && me.querySelector(".timed") && me.dataset.phase === "bury") {
-      me.querySelector(".prompt").textContent = prompt(v, legal, exchange2);
-    } else me.innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal, exchange2) + "</div>";
+      me.querySelector(".prompt").textContent = prompt(v, legal, exchange2, context);
+    } else me.innerHTML = seat(v, 0, context) + '<div class="prompt">' + prompt(v, legal, exchange2, context) + "</div>";
     me.dataset.phase = v.phase;
-    renderTrick(v, origin);
+    renderTrick(v, origin, context);
     const status = v.trump === null ? "" : `<div class="koz">${pack.mark(v.trump)}<div><small>KOZ</small>${pack.suits[v.trump].name}</div></div>`;
     el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
   }
-  var signed = (n) => n > 0 ? "+" + n : String(n);
-  var roundLabel = (s) => "Tur " + s.round + " / " + s.rules.rounds;
-  function resultTitle({ winners, rules }) {
-    if (rules.id === "teams" && winners.length) return winners.length === 4 ? "Tak\u0131mlar berabere" : winners.includes(0) ? "Tak\u0131m\u0131n kazand\u0131!" : "Rakip tak\u0131m kazand\u0131";
-    if (!winners.length) return "Tur tamamland\u0131";
-    if (winners.length > 1) return "Birincilik payla\u015F\u0131ld\u0131";
-    return winners[0] === 0 ? "Ma\xE7\u0131 kazand\u0131n!" : seatName(winners[0]) + " kazand\u0131";
-  }
-  function standings(s, result) {
-    const teams = s.rules.id === "teams";
-    const scores = teams ? s.scores.slice(0, 2) : s.scores;
-    const taken = teams ? teamTotals(s.taken) : s.taken;
-    const who = (i) => teams ? seatName(i) + " + " + seatName(i + 2) : seatName(i);
-    const owner = teams && s.owner !== null ? s.owner % 2 : s.owner;
-    const rows = scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${who(i)} ${owner === i ? icon("crown") : ""}</td><td>${taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
-    return "<table><thead><tr><th>" + (teams ? "Tak\u0131m" : "Oyuncu") + "</th><th>El</th>" + (result ? "<th>Bu tur</th>" : "") + "<th>Toplam</th></tr></thead><tbody>" + rows + "</tbody></table>";
-  }
-  function deckPicker() {
-    const deckOptions = decks.map((d) => {
-      const sample = [card(1, 13), card(0, 14)].map((c) => `<img src="${d.image(c)}" draggable="false" alt="">`).join("");
-      return `<button type="button" data-deck="${d.id}" aria-pressed="${d.id === pack.id}"><span aria-hidden="true">${sample}</span>${d.title}</button>`;
-    }).join("");
-    return `<div class="deck-picker" role="group" aria-label="Kart destesi">
-    <h3>Kart destesi</h3><div>${deckOptions}</div><small role="status"></small></div>`;
-  }
-  function turnNote(s) {
-    const remaining = controller(s) === 0 && el("seconds")?.textContent;
-    return remaining ? `S\u0131ra sende \xB7 <b id="settings-seconds" role="timer">${remaining}</b> saniye kald\u0131` : "\xC7evrim i\xE7i ma\xE7ta s\xFCre i\u015Flemeye devam eder.";
-  }
-  function modal(key, s, prefs2, selectedMode2 = s.rules.id) {
-    const result = key === "result";
-    const title = { scores: "Puan tablosu", tables: "Masa ve kartlar", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", result: resultTitle(s) }[key];
-    let body = "";
-    if (result || key === "scores") {
-      body = label(roundLabel(s)) + standings(s, result);
-      if (s.rules.id !== "teams" && s.winners.length > 1) body += "<p>" + s.winners.map(seatName).join(" \xB7 ") + "</p>";
-      if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + pack.suits[s.trump].name : "") + "</p>";
-      if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
-      if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
-    }
-    if (key === "tables") {
-      const choices2 = venues.map((name, i) => `<button data-table="${i}" class="venue" aria-pressed="${prefs2.table === i}"><img draggable="false" alt="" src="${art2["masa" + i]}"><span>${name}</span></button>`).join("");
-      body = `<div class="venue-picker" role="group" aria-label="Masa g\xF6r\xFCn\xFCm\xFC">
-      <h3>Masa g\xF6r\xFCn\xFCm\xFC</h3><div class="venue-grid">${choices2}</div></div>
-      ${deckPicker()}
-      <div class="appearance-footer"><div>${s.players ? turnNote(s) : "Se\xE7imlerin otomatik kaydedilir."}</div>
-        ${ui("close", "Oyuna d\xF6n" + icon("right"), "gold return-game")}</div>`;
-    }
-    if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
-  <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
-  <p><b>Koz</b> \u0130haleyi alan kozu se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer t\xFCrleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
-  <p><b>El</b> \u0130lk kartla ayn\u0131 t\xFCrden oyna ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse o t\xFCrden istedi\u011Fin kart\u0131 at. Elinde o t\xFCr yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan t\xFCr\xFCn en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
-  <p><b>S\xFCre</b> \u0130halede 30, koz se\xE7iminde ve kart oynarken 20 saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da 20 saniyen var.</p>
-  <p><b>Puan</b> \u0130haleyi ald\u0131ysan teklifini tutturunca teklifin 10 kat\u0131n\u0131, fazladan her el i\xE7in 1 puan daha kazan\u0131rs\u0131n. \xD6rne\u011Fin 8 deyip 10 al\u0131rsan 82 puan kazan\u0131rs\u0131n. Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu ihale say\u0131s\u0131n\u0131n 10 kat\u0131n\u0131 kaybeder.</p>
-  <p><b>Ma\xE7</b> Her turda ${s.size} el oynan\u0131r. ${s.rules.rounds} turun sonunda en y\xFCksek toplam puan kazan\u0131r. E\u015Fitlikte liderler birincili\u011Fi payla\u015F\u0131r.</p></div>`;
-    if (key === "help") {
-      const pairs = decks[0].suits.map((e, i) => e.name + " = " + decks[1].suits[i].name).join(" \xB7 ");
-      body = body.replace("</div>", `<p><b>Kart destesi</b> Masa ve kartlar men\xFCs\xFCnden veya Ayarlar\u2019dan desteni de\u011Fi\u015Ftirebilirsin. Ayn\u0131 masada iki deste de kullan\u0131labilir.</p><p>${pairs}</p></div>`);
-    }
-    if (key === "help" && s.rules.id === "teams") {
-      body = body.replace("Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu", "Rakip tak\u0131m ald\u0131\u011F\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan tak\u0131m");
-    }
-    if (key === "settings") {
-      const online2 = !!s.players;
-      const web = location.protocol.startsWith("http");
-      const options = [["sound", "Oyun sesi", prefs2.sound], ["effects", "Koz efektleri", prefs2.fx]];
-      if (!online2) options.push(["speed", "H\u0131zl\u0131 botlar", prefs2.fast]);
-      const preferences2 = options.map(([key2, text, on]) => `<button type="button" role="switch" aria-checked="${on}" data-ui="${key2}" class="setting">
-        ${icon(key2)}<span>${text}</span><i aria-hidden="true"></i></button>`).join("");
-      const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
-      const create = web ? '<a class="gold" href="' + roomUrl + '">' + icon("group") + "Oda kur</a>" : "";
-      const game = online2 ? `<div class="current-mode">${modeIcon(s.rules.id)}
-        <div><strong>${s.rules.name}</strong><small>${modeCount(s.rules)} \xB7 \xC7evrim i\xE7i</small></div></div>
-        <div class="mode-description">${turnNote(s)}</div>
-        <div class="row">${ui("leave", icon("leave") + "Masadan ayr\u0131l", "secondary")}</div>` : `<div class="mode-grid" role="group" aria-label="Oyun modu">
-        ${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">${modeTile(m)}</button>`).join("")}
-      </div>
-      <div class="mode-description" aria-live="polite">${modeDescription[selectedMode2]}</div>
-      <div class="row">${ui("reset", icon("bot") + "Botlarla oyna", web ? "secondary" : "gold")}${create}</div>
-      <div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 biter.</div>`;
-      body = `<div class="settings${online2 ? " online" : ""}">
-      <div class="match-options"><h2>${online2 ? "Mevcut masa" : "Oyun modu"}</h2>${game}</div>
-      <div class="preferences"><h2>Tercihler</h2>${preferences2}${deckPicker()}</div></div>`;
-    }
-    if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
-    if (key === "last") {
-      const h = s.history.at(-1);
-      body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
-      const winning = h.plays.find((p) => p.seat === h.winner).card;
-      const reason = winning.suit === s.trump ? "En y\xFCksek koz" : "Koz at\u0131lmad\u0131 \xB7 En y\xFCksek " + pack.suits[winning.suit].name + " kart\u0131";
-      body += "<p>" + reason + " \xB7 " + pack.name(winning) + "</p>";
-    }
-    const layer = el("layer");
-    layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
-    if (key === "settings" || key === "tables") layer.querySelector("section").classList.add("settings-panel");
-    if (key === "tables") layer.querySelector("section").classList.add("appearance-panel");
-    layer.hidden = false;
-    layer.querySelector("button")?.focus({ preventScroll: true });
-  }
 
   // src/cut.mjs
-  function detectCut(trick, trump2, seats = 4) {
+  function detectCut(trick, trump2, seats = 4, resolve = winningPlay) {
     if (trick.length !== seats || trick[0].card.suit === trump2) return null;
-    const winner = winningPlay(trick, trump2);
+    const winner = resolve(trick, trump2);
     if (winner.card.suit !== trump2 || winner.card.rank < 2 || winner.card.rank > 6) return null;
     const led = trick[0].card.suit;
-    const target = winningPlay(trick.filter((p) => p.card.suit === led), trump2);
+    const target = resolve(trick.filter((p) => p.card.suit === led), trump2);
     if (target.card.rank < 12 || target.card.rank > 14) return null;
     return { source: winner.seat, target: target.seat, suit: trump2, ace: target.card.rank === 14 };
+  }
+  var currentCut = (s) => s.phase === "collect" ? detectCut(s.trick, s.trump, s.hands.length, s.rules.winningPlay) : null;
+
+  // src/timing.mjs
+  function impactTime(event, fast = false) {
+    const lead = event ? 300 : 0;
+    const duration = event ? (event.ace ? 1700 : 1450) * (fast ? 0.82 : 1) : 0;
+    return { lead, duration, total: lead + duration };
+  }
+  function collectionTime(fast, impactMs, reduced) {
+    return {
+      hold: Math.max(fast ? 380 : 850, impactMs + 40),
+      duration: reduced ? 150 : fast ? 540 : 890
+    };
+  }
+  function collectionDelay(cut) {
+    const { hold, duration } = collectionTime(false, impactTime(cut).total, false);
+    return hold + duration + 130;
+  }
+  function botDelay(phase, { online: online2 = false, fast = false } = {}) {
+    const base = phase === "bury" ? 3e3 : online2 ? 800 : phase === "trump" ? 1100 : 710;
+    return fast ? Math.max(320, base * 0.34) : base;
   }
 
   // src/gather.mjs
@@ -1261,12 +1301,6 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const t = clamp(x);
     return t * t * (3 - 2 * t);
   };
-  function collectionTime(fast, impactMs, reduced) {
-    return {
-      hold: Math.max(fast ? 380 : 850, impactMs + 40),
-      duration: reduced ? 150 : fast ? 540 : 890
-    };
-  }
   function pose(start, goal, depth, p) {
     const flip = 180 * smooth((p - depth * 0.043) / 0.295);
     const gather2 = smooth((p - 0.075 - depth * 0.033) / 0.3);
@@ -1587,8 +1621,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         v = (to.y - from.y) / d;
       }
       realign();
-      const duration = (event.ace ? 1700 : 1450) * (fast ? 0.82 : 1);
-      const begin = performance.now() + 300;
+      const { lead, duration } = impactTime(event, fast);
+      const begin = performance.now() + lead;
       running = { src, dst, realign, end: begin + duration };
       let started = false, hit = false;
       function draw(now) {
@@ -1810,15 +1844,50 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     loader.remove();
   }
 
-  // src/network-game.mjs
+  // src/outbox.mjs
+  function createOutbox(send) {
+    let sequence2 = 0;
+    const pending = /* @__PURE__ */ new Map();
+    function cancel(kind) {
+      clearTimeout(pending.get(kind)?.timer);
+      pending.delete(kind);
+    }
+    function submit(message, delay) {
+      const { kind } = message;
+      cancel(kind);
+      const entry = { message };
+      pending.set(kind, entry);
+      function attempt() {
+        if (pending.get(kind) !== entry) return;
+        entry.timer = setTimeout(attempt, delay);
+        send(message);
+      }
+      attempt();
+    }
+    return {
+      draft(revision, { picked, discard }) {
+        const value = { picked: [...picked], discard: [...discard] };
+        submit({ kind: "draft", revision, number: ++sequence2, value }, 1200);
+      },
+      saved(revision, number) {
+        const latest = pending.get("draft")?.message;
+        if (latest && latest.revision === revision && latest.number === number) cancel("draft");
+      },
+      move(revision, action) {
+        submit({ kind: "move", revision, action }, 1800);
+      },
+      clear() {
+        for (const kind of pending.keys()) cancel(kind);
+      }
+    };
+  }
+
+  // src/projection.mjs
   var isSeat = (n) => Number.isInteger(n) && n >= 0 && n < 4;
   function profile(p) {
     if (!p || typeof p.name !== "string" || !isSeat(p.avatar)) return null;
     const name = p.name.normalize("NFC").trim().replace(/ +/g, " ");
     return /^[\p{L}\p{N}_. -]{1,12}$/u.test(name) ? { name, avatar: p.avatar } : null;
-  }
-  function allowed(s, seat2, revision, received, move) {
-    return revision === received && seat2 === controller(s) && s.phase !== "collect" && isLegal(s, move);
   }
   function project(s, seat2, players) {
     const count = s.hands.length, open = openSeat(s);
@@ -1864,9 +1933,9 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     check(Number.isInteger(v.round) && v.round > 0 && v.round <= rules.rounds);
     check(Number.isInteger(v.bid) && v.bid >= 0 && v.bid <= size);
     check([v.scores, v.delta, v.bids, v.taken, v.counts].every((a) => Array.isArray(a) && a.length === seats && a.every((n) => n === null || Number.isInteger(n))));
-    const bury2 = v.phase === "bury";
-    check(!bury2 || rules.id === "buried" && v.turn === v.owner);
-    check(v.counts.every((n, i) => Number.isInteger(n) && n >= 0 && n <= (bury2 && i === v.owner ? 20 : size)) && v.hand.length === v.counts[0]);
+    const bury2 = v.phase === "bury", reserve = reserveSize(rules);
+    check(!bury2 || reserve > 0 && v.turn === v.owner);
+    check(v.counts.every((n, i) => Number.isInteger(n) && n >= 0 && n <= (bury2 && i === v.owner ? size + reserve : size)) && v.hand.length === v.counts[0]);
     check(v.winners.every(seat2) && v.players.length === seats && v.history.length <= size);
     const plays = (a) => a.map((p) => {
       check(seat2(p.seat));
@@ -1878,7 +1947,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     });
     const open = openSeat({ ...v, rules });
     const exposed = (v.exposed || []).map(checkedCard), revealed = (v.revealed || []).map(checkedCard);
-    check(exposed.length === (open === null ? 0 : v.counts[open]) && revealed.length === (bury2 ? 4 : 0));
+    check(exposed.length === (open === null ? 0 : v.counts[open]) && revealed.length === (bury2 ? reserve : 0));
     if (v.exchange) {
       check(bury2 && v.owner === 0 && validExchange({ revealed, hand: v.hand.map(checkedCard) }, v.exchange));
     }
@@ -1894,80 +1963,101 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       hands: v.counts.map((n, i) => i === 0 ? v.hand.map(checkedCard) : i === open ? exposed : Array(n).fill(null))
     };
   }
-  function createMatch(players, publish, mode) {
-    let s = deal({ mode }), revision = 0, timer2, deadline = 0, stopped = false;
-    const confirmed = players.map(() => 0);
-    let retry, exchange2;
-    function draft(seat2, rev, choice) {
-      if (stopped || !exchange2 || rev !== revision || seat2 !== s.owner || !players[seat2] || Date.now() >= deadline) return false;
-      if (!validExchange(viewFor(s, seat2), choice)) return false;
-      exchange2 = { picked: [...choice.picked], discard: [...choice.discard] };
-      return true;
+
+  // src/room-view.mjs
+  var soloButton = '<button type="button" id="solo" class="room-gold">' + icon("bot") + "Botlarla oyna</button>";
+  function startSolo(mode) {
+    location.search = "?mod=" + getMode(mode).id;
+  }
+  var avatar = (i) => {
+    const [, id, x, y] = people[i];
+    return '<span class="room-avatar" style="background-image:url(' + art2[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
+  };
+  function createRoomView(host2, home) {
+    const root = document.createElement("div");
+    root.id = "room";
+    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art2.masa2 + ")";
+    document.body.append(root);
+    const get = (selector) => root.querySelector(selector);
+    const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
+    function show(title, body) {
+      root.hidden = false;
+      root.innerHTML = '<div class="room-card"><div class="room-mark">' + star + " BATAK \xB7 D\xD6RT ELEMENT</div><h1>" + title + "</h1>" + body + '<a class="room-exit" href="' + home + '">Tek oyunculuya d\xF6n</a></div>';
     }
-    function ack(seat2, seen) {
-      if (seen === revision) confirmed[seat2] = seen;
+    function failure(message) {
+      show("Ba\u011Flant\u0131 kapand\u0131", "<p>" + message + "</p>" + button("retry", "Tekrar dene"));
+      get("#retry").onclick = () => location.reload();
     }
-    function publishState(seat2) {
-      const data = project(s, seat2, players);
-      if (exchange2 && seat2 === s.owner) data.exchange = exchange2;
-      publish(seat2, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data });
+    function lobby({ players, rules, invite, pairWith, start }) {
+      const count = players.filter(Boolean).length;
+      const teams = rules.paired;
+      const team = (i) => teams ? '<em class="team-' + i % 2 + '">' + (i % 2 ? "B" : "A") + " Tak\u0131m\u0131</em>" : "";
+      const partner2 = (i) => host2 && teams && players[i] && i % 2 ? '<button class="pair" data-partner="' + i + '">E\u015F se\xE7</button>' : "";
+      const chairs = players.map((p, i) => '<div class="room-chair">' + team(i) + (p ? avatar(p.avatar) : '<span class="room-empty">+</span>') + "<b>" + (p ? p.name : "Bo\u015F") + "</b><small>" + (i === 0 ? "Kurucu" : p ? "Haz\u0131r" : "Bot kat\u0131l\u0131r") + "</small>" + partner2(i) + "</div>").join("");
+      show(modeIcon(rules.id) + rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host2 ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") + (count === 1 ? "<p>Tek ba\u015F\u0131na ba\u015Flarsan davet kapan\u0131r.</p>" + soloButton : "") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
+      if (!host2) return;
+      root.querySelectorAll("[data-partner]").forEach((b) => b.onclick = () => pairWith(+b.dataset.partner));
+      const input = get("#invite");
+      input.value = invite;
+      input.onclick = () => input.select();
+      get("#copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(invite);
+          get("#copy").textContent = "Kopyaland\u0131";
+        } catch {
+          input.select();
+          get("#room-status").textContent = "Ba\u011Flant\u0131y\u0131 se\xE7ip kopyalayabilirsin.";
+        }
+      };
+      if (count === 1) get("#solo").onclick = () => {
+        if (players.filter(Boolean).length === 1) startSolo(rules.id);
+      };
+      get("#start").disabled = count < 2;
+      get("#start").onclick = start;
     }
-    function sync(missingOnly = false) {
-      clearTimeout(retry);
-      if (stopped) return;
-      let waiting = false;
-      players.forEach((p, i) => {
-        if (!p) return;
-        const missing = i > 0 && confirmed[i] !== revision;
-        if (missing) waiting = true;
-        if (!missingOnly || missing) publishState(i);
-      });
-      if (waiting) retry = setTimeout(() => sync(true), 3e3);
-    }
-    function advance2(move2) {
-      apply(s, move2);
-      schedule();
-    }
-    function schedule() {
-      clearTimeout(timer2);
-      revision++;
-      const seat2 = controller(s);
-      exchange2 = s.phase === "bury" && players[seat2] ? newExchange() : null;
-      let delay = 0, act;
-      if (s.phase === "collect") {
-        const cut = detectCut(s.trick, s.trump, s.hands.length);
-        const timing = collectionTime(false, cut ? cut.ace ? 2e3 : 1750 : 0, false);
-        delay = timing.hold + timing.duration + 130;
-        act = () => actions(s)[0];
-      } else if (s.phase !== "result") {
-        delay = players[seat2] ? turnPlan(s.phase).ms : s.phase === "bury" ? 3e3 : 800;
-        act = () => (players[seat2] || exchange2 ? timeoutMove : choose)(viewFor(s, s.turn), actions(s), exchange2);
+    function setup(rules, connect) {
+      let saved;
+      try {
+        saved = profile(JSON.parse(localStorage.getItem("batak.profile.v1")));
+      } catch {
       }
-      deadline = Date.now() + delay;
-      if (act) timer2 = setTimeout(() => advance2(act()), delay);
-      sync();
+      let chosen = saved?.avatar ?? (host2 ? 0 : 1);
+      const picker = '<fieldset class="mode-options"><legend>Oyun modu</legend>' + Object.values(modes).map((m) => '<input type="radio" name="mode" id="mode-' + m.id + '" value="' + m.id + '" ' + (rules === m ? "checked" : "") + '><label for="mode-' + m.id + '">' + modeTile(m) + "</label>").join("") + "</fieldset>";
+      show(
+        host2 ? "Oda kur" : modeIcon(rules.id) + rules.name + " Batak",
+        '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host2 ? picker : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.paired ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", icon("group") + (host2 ? "\xD6zel masa kur" : "Oyuna kat\u0131l")) + (host2 ? soloButton : "") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host2 ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
+      );
+      const select = (i) => {
+        chosen = i;
+        root.querySelectorAll("[data-avatar]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.avatar === i)));
+      };
+      select(chosen);
+      root.querySelectorAll("[data-avatar]").forEach((b) => b.onclick = () => select(+b.dataset.avatar));
+      get("#nickname").value = saved?.name || "";
+      if (host2) get("#solo").onclick = () => startSolo(get("[name=mode]:checked").value);
+      get("form").onsubmit = (e) => {
+        e.preventDefault();
+        const me = profile({ name: get("#nickname").value, avatar: chosen });
+        if (!me) {
+          get("#error").textContent = "Ad\u0131nda harf, say\u0131, bo\u015Fluk, nokta, tire veya alt \xE7izgi kullan.";
+          return;
+        }
+        try {
+          localStorage.setItem("batak.profile.v1", JSON.stringify(me));
+        } catch {
+        }
+        connect(me, host2 ? getMode(get("[name=mode]:checked").value) : rules);
+      };
     }
-    function move(seat2, rev, action) {
-      if (stopped || !players[seat2]) return;
-      if (rev !== revision) {
-        if (Number.isSafeInteger(rev) && rev < revision && seat2 !== 0) publishState(seat2);
-        return;
-      }
-      if (exchange2 && Date.now() >= deadline) return;
-      if (seat2 === 0 && s.phase === "result" && action?.type === "next") {
-        s = s.winners.length ? deal({ mode }) : nextDeal(s);
-        schedule();
-      } else if (allowed(s, seat2, revision, rev, action)) advance2({ type: action.type, value: action.value });
-    }
-    function changed(seat2) {
-      if (!exchange2 && controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") schedule();
-      else sync();
-    }
-    return { start: schedule, move, draft, changed, sync, ack, stop() {
-      stopped = true;
-      clearTimeout(timer2);
-      clearTimeout(retry);
-    } };
+    return {
+      setup,
+      lobby,
+      failure,
+      hide: () => {
+        root.hidden = true;
+      },
+      waiting: () => show(host2 ? "Masa kuruluyor\u2026" : "Masaya ba\u011Flan\u0131l\u0131yor\u2026", "<p>Ba\u011Flant\u0131 haz\u0131rlan\u0131yor.</p>")
+    };
   }
 
   // src/relay.mjs
@@ -2094,7 +2184,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         if (host2 || joined) c.send({ kind: "ping" });
       }
     };
-    const timer2 = setInterval(pulse, 4e3);
+    const timer = setInterval(pulse, 4e3);
     const resume = () => {
       if (!document.hidden && running) {
         if (!client.connected) client.reconnect();
@@ -2105,7 +2195,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
     return { send: (m) => server?.send(m), destroy() {
-      clearInterval(timer2);
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       for (const c of clients.values()) c.send({ kind: "bye" });
@@ -2116,121 +2206,356 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     } };
   }
 
+  // src/room-transport.mjs
+  var randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  function loadPeer(relay2) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = relay2 ? "./vendor/mqtt.min.js" : "./vendor/peerjs.min.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  }
+  function seatToken(roomId2) {
+    const token = randomId();
+    if (!roomId2) return token;
+    try {
+      const key = "batak.seat." + roomId2;
+      const saved = sessionStorage.getItem(key) || token;
+      sessionStorage.setItem(key, saved);
+      return saved;
+    } catch {
+      return token;
+    }
+  }
+  function createTransport({ roomId: roomId2, relay: relay2, accept, receive, ready: ready2, fail, hasGuests }) {
+    const host2 = !roomId2;
+    let peer, channel, closed = false, opened = false;
+    async function connect(me) {
+      const hello = { kind: "join", profile: me, token: seatToken(roomId2) };
+      try {
+        await loadPeer(relay2);
+        if (closed) return;
+        if (relay2) {
+          peer = await relayRoom({
+            id: roomId2,
+            hello,
+            onGuest: accept,
+            onReady(id) {
+              if (host2 && !closed) ready2(2, id);
+            },
+            onMessage: receive,
+            onClose: () => fail("Masa sahibi ayr\u0131ld\u0131.")
+          });
+          if (closed) peer.destroy();
+          return;
+        }
+        peer = new window.Peer("batak-" + randomId(), { secure: true });
+        peer.on("error", (err) => {
+          if (err.type === "peer-unavailable") fail("Bu oda bulunamad\u0131. Masa sahibinden g\xFCncel bir ba\u011Flant\u0131 iste.");
+          else if (!hasGuests()) fail("Ba\u011Flant\u0131 servisine ula\u015F\u0131lamad\u0131. Biraz sonra yeniden dene.");
+        });
+        peer.on("disconnected", () => {
+          if (!closed && !peer.destroyed) setTimeout(() => {
+            if (!closed && peer.disconnected) peer.reconnect();
+          }, 1800);
+        });
+        peer.on("connection", (c) => host2 ? accept(c) : c.close());
+        peer.on("open", (id) => {
+          if (closed || opened) return;
+          opened = true;
+          if (host2) return ready2(1, id);
+          if (!/^batak-[a-f0-9]{32}$/.test(roomId2)) return fail("Davet ba\u011Flant\u0131s\u0131 eksik veya hatal\u0131.");
+          channel = peer.connect(roomId2, { reliable: true, serialization: "json" });
+          channel.on("open", () => channel.send(hello));
+          channel.on("data", (m) => {
+            try {
+              receive(m);
+            } catch {
+              fail("Masa bilgisi okunamad\u0131. Yeniden ba\u011Flanmay\u0131 dene.");
+            }
+          });
+          channel.on("close", () => fail("Masa sahibi ayr\u0131ld\u0131 veya ba\u011Flant\u0131 kesildi."));
+          channel.on("error", () => fail("Masaya ba\u011Flan\u0131lamad\u0131. Tekrar dene."));
+        });
+      } catch {
+        fail("Ba\u011Flant\u0131 ba\u015Flat\u0131lamad\u0131. \u0130nternet ba\u011Flant\u0131n\u0131 kontrol et.");
+      }
+    }
+    return {
+      connect,
+      send(m) {
+        if (relay2) peer?.send(m);
+        else if (channel?.open) channel.send(m);
+      },
+      destroy() {
+        closed = true;
+        peer?.destroy();
+      }
+    };
+  }
+
+  // src/seats.mjs
+  function createSeats(players, { getMatch, changed, message }) {
+    const slots = /* @__PURE__ */ new Map();
+    const connection = (i) => slots.get(i)?.channel;
+    function pair(i, rules) {
+      const target = partner(0);
+      if (getMatch() || !rules.paired || !players[i] || i === 0 || i === target) return false;
+      const first = slots.get(i), second = slots.get(target);
+      if (!first) return false;
+      [players[i], players[target]] = [players[target], players[i]];
+      first.seat = target;
+      slots.set(target, first);
+      if (second) {
+        second.seat = i;
+        slots.set(i, second);
+      } else slots.delete(i);
+      return true;
+    }
+    function accept(c) {
+      let slot;
+      const limit = setTimeout(() => {
+        if (!slot) c.close();
+      }, 12e3);
+      function leave() {
+        clearTimeout(limit);
+        if (!slot || slot.channel !== c) return;
+        const { seat: seat2 } = slot;
+        slot.channel = null;
+        players[seat2] = null;
+        if (!getMatch()) slots.delete(seat2);
+        changed(seat2);
+      }
+      c.on("close", leave);
+      c.on("error", leave);
+      c.on("data", (m) => {
+        if (!m) return;
+        if (slot) {
+          if (slot.channel === c) message(slot.seat, m, c);
+          return;
+        }
+        const p = profile(m.profile);
+        if (m.kind !== "join" || !p || typeof m.token !== "string" || !/^\w{32}$/.test(m.token)) return c.close();
+        clearTimeout(limit);
+        const returning = [...slots.values()].find((s) => s.token === m.token);
+        const seat2 = returning?.seat ?? (getMatch() ? -1 : players.findIndex((p2, i) => i > 0 && !p2));
+        if (seat2 < 1) {
+          c.send({ kind: "refused", full: !getMatch() });
+          setTimeout(() => c.close(), 500);
+          return;
+        }
+        const previous = connection(seat2);
+        slot = returning ?? { seat: seat2, token: m.token };
+        slot.channel = c;
+        slots.set(seat2, slot);
+        previous?.close();
+        players[seat2] = p;
+        changed(seat2);
+      });
+    }
+    return { accept, pair, connection, channels: () => [...slots.values()].map((s) => s.channel).filter(Boolean) };
+  }
+
+  // src/match-clock.mjs
+  function createMatchClock({ now = Date.now, schedule = setTimeout, cancel = clearTimeout } = {}) {
+    let deadline = 0, handle, callback, botAt;
+    const remaining = () => Math.max(0, deadline - now());
+    function arm() {
+      cancel(handle);
+      handle = schedule(callback, Math.max(0, Math.min(deadline, botAt) - now()));
+    }
+    function start(ms, act) {
+      deadline = now() + ms;
+      botAt = Infinity;
+      callback = act;
+      arm();
+    }
+    function presence(connected2, botDelay2) {
+      if (!callback) return;
+      if (connected2) botAt = Infinity;
+      else if (botAt === Infinity) botAt = now() + botDelay2;
+      arm();
+    }
+    function stop() {
+      cancel(handle);
+      callback = null;
+      deadline = 0;
+    }
+    return { start, presence, remaining, stop };
+  }
+
+  // src/network-game.mjs
+  function allowed(s, seat2, revision, received, move) {
+    return revision === received && seat2 === controller(s) && s.phase !== "collect" && isLegal(s, move);
+  }
+  function createMatch(players, publish, mode) {
+    let s = deal({ mode }), revision = 0, stopped = false;
+    const clock2 = createMatchClock();
+    const confirmed = players.map(() => 0);
+    let retry, exchange2;
+    function draft(seat2, rev, choice) {
+      if (stopped || !exchange2 || rev !== revision || seat2 !== s.owner || !players[seat2] || !clock2.remaining()) return false;
+      if (!validExchange(viewFor(s, seat2), choice)) return false;
+      exchange2 = { picked: [...choice.picked], discard: [...choice.discard] };
+      return true;
+    }
+    function ack(seat2, seen) {
+      if (seen === revision) confirmed[seat2] = seen;
+    }
+    function publishState(seat2) {
+      const data = project(s, seat2, players);
+      if (exchange2 && seat2 === s.owner) data.exchange = exchange2;
+      publish(seat2, { kind: "game", revision, remaining: clock2.remaining(), data });
+    }
+    function sync(missingOnly = false) {
+      clearTimeout(retry);
+      if (stopped) return;
+      let waiting = false;
+      players.forEach((p, i) => {
+        if (!p) return;
+        const missing = i > 0 && confirmed[i] !== revision;
+        if (missing) waiting = true;
+        if (!missingOnly || missing) publishState(i);
+      });
+      if (waiting) retry = setTimeout(() => sync(true), 3e3);
+    }
+    function advance2(move2) {
+      apply(s, move2);
+      schedule();
+    }
+    function updateController(seat2) {
+      if (s.phase === "bury" && players[seat2]) exchange2 ??= newExchange();
+      clock2.presence(!!players[seat2] || !!exchange2, botDelay(s.phase, { online: true }));
+    }
+    function schedule() {
+      clock2.stop();
+      revision++;
+      exchange2 = null;
+      if (s.phase === "collect") {
+        clock2.start(collectionDelay(currentCut(s)), () => advance2(actions(s)[0]));
+      } else if (s.phase !== "result") {
+        const seat2 = controller(s);
+        clock2.start(turnPlan(s.phase).ms, () => {
+          const decide = players[seat2] || exchange2 ? timeoutMove : choose;
+          advance2(decide(viewFor(s, s.turn), actions(s), exchange2));
+        });
+        updateController(seat2);
+      }
+      sync();
+    }
+    function move(seat2, rev, action) {
+      if (stopped || !players[seat2]) return;
+      if (rev !== revision) {
+        if (Number.isSafeInteger(rev) && rev < revision && seat2 !== 0) publishState(seat2);
+        return;
+      }
+      if (s.phase !== "result" && !clock2.remaining()) return;
+      if (seat2 === 0 && s.phase === "result" && action?.type === "next") {
+        s = s.winners.length ? deal({ mode }) : nextDeal(s);
+        schedule();
+      } else if (allowed(s, seat2, revision, rev, action)) advance2({ type: action.type, value: action.value });
+    }
+    function changed(seat2) {
+      if (stopped) return;
+      confirmed[seat2] = 0;
+      if (controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") updateController(seat2);
+      sync();
+    }
+    return { start: schedule, move, draft, changed, sync, ack, stop() {
+      stopped = true;
+      clock2.stop();
+      clearTimeout(retry);
+    } };
+  }
+
   // src/room.mjs
   var url = new URL(location.href);
   var online = url.searchParams.has("oda");
   var roomId = url.hash.slice(1);
   var host = !roomId;
   var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
-  var home = url.pathname;
-  var soloButton = '<button type="button" id="solo" class="room-gold">' + icon("bot") + "Botlarla oyna</button>";
-  function startSolo(mode) {
-    location.search = "?mod=" + getMode(mode).id;
-  }
-  var avatar = (i) => {
-    const [, id, x, y] = people[i];
-    return '<span class="room-avatar" style="background-image:url(' + art2[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
-  };
-  var randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  function loadPeer() {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = relay ? "./vendor/mqtt.min.js" : "./vendor/peerjs.min.js";
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.append(script);
-    });
-  }
   function enterRoom(onGame) {
-    const root = document.createElement("div");
-    root.id = "room";
-    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art2.masa2 + ")";
-    document.body.append(root);
+    const view = createRoomView(host, url.pathname);
     let rules = getMode(url.searchParams.get("mod"));
-    const players = Array(rules.seats).fill(null), connections = /* @__PURE__ */ new Map(), tokens = /* @__PURE__ */ new Map();
-    let pendingMove, draftTimer, draftNumber = 0;
+    const players = Array(rules.seats).fill(null);
+    let match, invite, deadline, closed = false, playing = false, revision = 0;
     let lobbyVersion = 0, lobbyRetry;
     const awaitingLobby = /* @__PURE__ */ new Set();
-    const toHost = (m) => relay ? peer?.send(m) : send(channel, m);
-    let peer, match, channel, me, invite, deadline, closed = false, playing = false, revision = 0;
-    const get = (selector) => root.querySelector(selector);
-    const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
+    const seats = createSeats(players, {
+      getMatch: () => match,
+      changed(seat2) {
+        if (closed) return;
+        if (match) match.changed(seat2);
+        else broadcastLobby();
+      },
+      message(seat2, m, c) {
+        if (closed) return;
+        if (m.kind === "lobbyAck" && m.version === lobbyVersion) awaitingLobby.delete(c);
+        if (m.kind === "join") {
+          if (match) match.sync();
+          else send(c, lobbyData());
+        }
+        if (m.kind === "ack") match?.ack(seat2, m.revision);
+        if (m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
+          send(c, { kind: "saved", revision: m.revision, number: m.number });
+        }
+        if (m.kind === "move") match?.move(seat2, m.revision, m.action);
+      }
+    });
+    const transport = createTransport({
+      roomId,
+      relay,
+      accept: seats.accept,
+      receive,
+      fail,
+      hasGuests: () => playing || seats.channels().length > 0,
+      ready(version, id) {
+        clearTimeout(deadline);
+        invite = inviteUrl(version, id);
+        lobby();
+      }
+    });
+    const toHost = transport.send;
+    const outbox = createOutbox(toHost);
     const send = (c, m) => {
       if (c?.open) c.send(m);
     };
-    function show(title, body) {
-      root.hidden = false;
-      root.innerHTML = '<div class="room-card"><div class="room-mark">' + star + " BATAK \xB7 D\xD6RT ELEMENT</div><h1>" + title + "</h1>" + body + '<a class="room-exit" href="' + home + '">Tek oyunculuya d\xF6n</a></div>';
-    }
     function stop() {
       closed = true;
       clearTimeout(lobbyRetry);
-      clearTimeout(pendingMove);
-      clearTimeout(draftTimer);
+      outbox.clear();
       clearTimeout(deadline);
       match?.stop();
-      peer?.destroy();
+      transport.destroy();
     }
     function fail(message) {
       if (closed) return;
       stop();
-      show("Ba\u011Flant\u0131 kapand\u0131", "<p>" + message + "</p>" + button("retry", "Tekrar dene"));
-      get("#retry").onclick = () => location.reload();
+      view.failure(message);
     }
     function publish(seat2, m) {
       if (seat2 === 0) receive(m);
-      else send(connections.get(seat2), m);
+      else send(seats.connection(seat2), m);
     }
     function pairWith(i) {
-      if (!host || match || rules.id !== "teams" || !players[i] || ![1, 3].includes(i)) return;
-      [players[i], players[2]] = [players[2], players[i]];
-      for (const map of [connections, tokens]) {
-        const a = map.get(i), b = map.get(2);
-        if (b) map.set(i, b);
-        else map.delete(i);
-        map.set(2, a);
-      }
-      connections.get(i)?.setSeat(i);
-      connections.get(2).setSeat(2);
-      broadcastLobby();
+      if (host && seats.pair(i, rules)) broadcastLobby();
     }
     const lobbyData = () => ({ kind: "lobby", version: lobbyVersion, mode: rules.id, players: [...players] });
     function lobby() {
-      const count = players.filter(Boolean).length;
-      const teams = rules.id === "teams";
-      const team = (i) => teams ? '<em class="team-' + i % 2 + '">' + (i % 2 ? "B" : "A") + " Tak\u0131m\u0131</em>" : "";
-      const partner2 = (i) => host && teams && players[i] && i % 2 ? '<button class="pair" data-partner="' + i + '">E\u015F se\xE7</button>' : "";
-      const chairs = players.map((p, i) => '<div class="room-chair">' + team(i) + (p ? avatar(p.avatar) : '<span class="room-empty">+</span>') + "<b>" + (p ? p.name : "Bo\u015F") + "</b><small>" + (i === 0 ? "Kurucu" : p ? "Haz\u0131r" : "Bot kat\u0131l\u0131r") + "</small>" + partner2(i) + "</div>").join("");
-      show(modeIcon(rules.id) + rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") + (count === 1 ? "<p>Tek ba\u015F\u0131na ba\u015Flarsan davet kapan\u0131r.</p>" + soloButton : "") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
-      if (!host) return;
-      root.querySelectorAll("[data-partner]").forEach((b) => b.onclick = () => pairWith(+b.dataset.partner));
-      const input = get("#invite");
-      input.value = invite;
-      input.onclick = () => input.select();
-      get("#copy").onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(invite);
-          get("#copy").textContent = "Kopyaland\u0131";
-        } catch {
-          input.select();
-          get("#room-status").textContent = "Ba\u011Flant\u0131y\u0131 se\xE7ip kopyalayabilirsin.";
-        }
-      };
-      if (count === 1) get("#solo").onclick = () => {
-        if (players.filter(Boolean).length === 1) startSolo(rules.id);
-      };
-      get("#start").disabled = count < 2;
-      get("#start").onclick = () => {
-        if (match || players.filter(Boolean).length < 2) return;
-        clearTimeout(lobbyRetry);
-        awaitingLobby.clear();
-        match = createMatch(players, publish, rules.id);
-        match.start();
-      };
+      view.lobby({ players, rules, invite, pairWith, start });
+    }
+    function start() {
+      if (!host || match || players.filter(Boolean).length < 2) return;
+      clearTimeout(lobbyRetry);
+      awaitingLobby.clear();
+      match = createMatch(players, publish, rules.id);
+      match.start();
     }
     function receive(m) {
       if (closed) return;
-      if (m.kind === "saved" && m.revision === revision && m.number === draftNumber) clearTimeout(draftTimer);
+      if (m.kind === "saved") outbox.saved(m.revision, m.number);
       if (m.kind === "refused") return fail(m.full ? "T\xFCm koltuklar dolu." : "Bu ma\xE7 ba\u015Flad\u0131. Yeni bir masa daveti iste.");
       if (m.kind === "lobby" && !playing) {
         const mode = getMode(m.mode);
@@ -2250,13 +2575,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         clearTimeout(deadline);
         const s = restore(m.data);
         const fresh = revision !== m.revision;
-        if (fresh) {
-          clearTimeout(pendingMove);
-          clearTimeout(draftTimer);
-        }
+        if (fresh) outbox.clear();
         revision = m.revision;
         playing = true;
-        root.hidden = true;
+        view.hide();
         onGame(s, host, fresh, m.remaining);
         if (!host) toHost({ kind: "ack", revision });
       }
@@ -2267,7 +2589,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       const m = lobbyData();
       lobby();
       awaitingLobby.clear();
-      connections.forEach((c) => awaitingLobby.add(c));
+      seats.channels().forEach((c) => awaitingLobby.add(c));
       function deliver(retries) {
         if (closed || match || !awaitingLobby.size || m.version !== lobbyVersion) return;
         awaitingLobby.forEach((c) => send(c, m));
@@ -2275,254 +2597,169 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       }
       deliver(5);
     }
-    function accept(c) {
-      let seat2 = -1;
-      c.setSeat = (i) => {
-        seat2 = i;
-      };
-      const limit = setTimeout(() => {
-        if (seat2 < 0) c.close();
-      }, 12e3);
-      function leave() {
-        clearTimeout(limit);
-        if (closed || seat2 < 1 || connections.get(seat2) !== c) return;
-        connections.delete(seat2);
-        players[seat2] = null;
-        if (match) match.changed(seat2);
-        else {
-          tokens.delete(seat2);
-          broadcastLobby();
-        }
-      }
-      c.on("close", leave);
-      c.on("error", leave);
-      c.on("data", (m) => {
-        if (closed || !m) return;
-        if (seat2 > 0) {
-          if (connections.get(seat2) !== c) return;
-          if (m.kind === "lobbyAck" && m.version === lobbyVersion) awaitingLobby.delete(c);
-          if (m.kind === "join") {
-            if (match) match.sync();
-            else send(c, lobbyData());
-          }
-          if (m.kind === "ack") match?.ack(seat2, m.revision);
-          if (m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
-            send(c, { kind: "saved", revision: m.revision, number: m.number });
-          }
-          if (m.kind === "move") match?.move(seat2, m.revision, m.action);
-          return;
-        }
-        const p = profile(m.profile);
-        if (m.kind !== "join" || !p || typeof m.token !== "string" || !/^\w{32}$/.test(m.token)) return c.close();
-        clearTimeout(limit);
-        const returning = [...tokens].find(([, token]) => token === m.token);
-        seat2 = returning ? returning[0] : match ? -1 : players.findIndex((player, i) => i > 0 && !player);
-        if (seat2 < 1) {
-          send(c, { kind: "refused", full: !match });
-          setTimeout(() => c.close(), 500);
-          return;
-        }
-        const previous = connections.get(seat2);
-        connections.set(seat2, c);
-        previous?.close();
-        tokens.set(seat2, m.token);
-        players[seat2] = p;
-        if (match) match.changed(seat2);
-        else broadcastLobby();
-      });
-    }
     function inviteUrl(version, id) {
       const mode = rules.id === "classic" ? "" : "&mod=" + rules.id;
       return location.origin + location.pathname + "?oda=" + version + mode + "#" + id;
     }
-    async function connect() {
-      show(host ? "Masa kuruluyor\u2026" : "Masaya ba\u011Flan\u0131l\u0131yor\u2026", "<p>Ba\u011Flant\u0131 haz\u0131rlan\u0131yor.</p>");
+    view.setup(rules, (me, selected) => {
+      rules = selected;
+      players.length = rules.seats;
+      players.fill(null);
+      if (host) players[0] = me;
+      view.waiting();
       deadline = setTimeout(() => fail("Masaya ula\u015F\u0131lamad\u0131. Oda sahibi oyun ekran\u0131na d\xF6n\xFCnce tekrar dene."), relay ? 65e3 : 22e3);
-      try {
-        await loadPeer();
-        if (closed) return;
-        if (relay) {
-          let token = randomId();
-          if (!host) try {
-            const k = "batak.seat." + roomId;
-            token = sessionStorage.getItem(k) || token;
-            sessionStorage.setItem(k, token);
-          } catch {
-          }
-          peer = await relayRoom({
-            id: roomId,
-            hello: { kind: "join", profile: me, token },
-            onGuest: accept,
-            onReady(id) {
-              if (!host || closed) return;
-              clearTimeout(deadline);
-              players[0] = me;
-              invite = inviteUrl(2, id);
-              lobby();
-            },
-            onMessage: receive,
-            onClose: () => fail("Masa sahibi ayr\u0131ld\u0131.")
-          });
-          if (closed) peer.destroy();
-          return;
-        }
-        peer = new window.Peer("batak-" + randomId(), { secure: true });
-        peer.on("error", (err) => {
-          if (err.type === "peer-unavailable") fail("Bu oda bulunamad\u0131. Masa sahibinden g\xFCncel bir ba\u011Flant\u0131 iste.");
-          else if (!playing && !connections.size) fail("Ba\u011Flant\u0131 servisine ula\u015F\u0131lamad\u0131. Biraz sonra yeniden dene.");
-        });
-        peer.on("disconnected", () => {
-          if (!closed && !peer.destroyed) setTimeout(() => {
-            if (!closed && peer.disconnected) peer.reconnect();
-          }, 1800);
-        });
-        peer.on("connection", (c) => host ? accept(c) : c.close());
-        peer.on("open", (id) => {
-          if (closed || playing || channel || invite) return;
-          if (host) {
-            clearTimeout(deadline);
-            players[0] = me;
-            invite = inviteUrl(1, id);
-            lobby();
-            return;
-          }
-          if (!/^batak-[a-f0-9]{32}$/.test(roomId)) return fail("Davet ba\u011Flant\u0131s\u0131 eksik veya hatal\u0131.");
-          let token = randomId();
-          try {
-            const k = "batak.seat." + roomId;
-            token = sessionStorage.getItem(k) || token;
-            sessionStorage.setItem(k, token);
-          } catch {
-          }
-          channel = peer.connect(roomId, { reliable: true, serialization: "json" });
-          channel.on("open", () => send(channel, { kind: "join", profile: me, token }));
-          channel.on("data", (m) => {
-            try {
-              receive(m);
-            } catch {
-              fail("Masa bilgisi okunamad\u0131. Yeniden ba\u011Flanmay\u0131 dene.");
-            }
-          });
-          channel.on("close", () => fail("Masa sahibi ayr\u0131ld\u0131 veya ba\u011Flant\u0131 kesildi."));
-          channel.on("error", () => fail("Masaya ba\u011Flan\u0131lamad\u0131. Tekrar dene."));
-        });
-      } catch {
-        fail("Ba\u011Flant\u0131 ba\u015Flat\u0131lamad\u0131. \u0130nternet ba\u011Flant\u0131n\u0131 kontrol et.");
-      }
-    }
-    let saved;
-    try {
-      saved = profile(JSON.parse(localStorage.getItem("batak.profile.v1")));
-    } catch {
-    }
-    let chosen = saved?.avatar ?? (host ? 0 : 1);
-    const picker = '<fieldset class="mode-options"><legend>Oyun modu</legend>' + Object.values(modes).map((m) => '<input type="radio" name="mode" id="mode-' + m.id + '" value="' + m.id + '" ' + (rules === m ? "checked" : "") + '><label for="mode-' + m.id + '">' + modeTile(m) + "</label>").join("") + "</fieldset>";
-    show(
-      host ? "Oda kur" : modeIcon(rules.id) + rules.name + " Batak",
-      '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host ? picker : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.id === "teams" ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", icon("group") + (host ? "\xD6zel masa kur" : "Oyuna kat\u0131l")) + (host ? soloButton : "") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
-    );
-    const select = (i) => {
-      chosen = i;
-      root.querySelectorAll("[data-avatar]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.avatar === i)));
-    };
-    select(chosen);
-    root.querySelectorAll("[data-avatar]").forEach((b) => b.onclick = () => select(+b.dataset.avatar));
-    get("#nickname").value = saved?.name || "";
-    if (host) get("#solo").onclick = () => startSolo(get("[name=mode]:checked").value);
-    get("form").onsubmit = (e) => {
-      e.preventDefault();
-      me = profile({ name: get("#nickname").value, avatar: chosen });
-      if (!me) {
-        get("#error").textContent = "Ad\u0131nda harf, say\u0131, bo\u015Fluk, nokta, tire veya alt \xE7izgi kullan.";
-        return;
-      }
-      try {
-        localStorage.setItem("batak.profile.v1", JSON.stringify(me));
-      } catch {
-      }
-      if (host) {
-        rules = getMode(get("[name=mode]:checked").value);
-        players.length = rules.seats;
-        players.fill(null);
-      }
-      connect();
-    };
+      transport.connect(me);
+    });
     window.addEventListener("pagehide", (e) => {
       if (!e.persisted) stop();
     });
-    return { draft(value) {
-      if (!playing || closed) return;
-      if (host) {
-        match.draft(0, revision, value);
+    return {
+      draft(value) {
+        if (!playing || closed) return;
+        if (host) match.draft(0, revision, value);
+        else outbox.draft(revision, value);
+      },
+      move(action) {
+        if (!playing || closed) return;
+        if (host) match.move(0, revision, action);
+        else outbox.move(revision, action);
+      }
+    };
+  }
+
+  // src/board-layout.mjs
+  function observeBoard(board, realign) {
+    function resize() {
+      const { clientWidth: w, clientHeight: h } = document.documentElement;
+      if (!w || !h) return;
+      const portrait = h > w;
+      const width = portrait ? 780 : 1600;
+      const height = portrait ? Math.max(1310, Math.round(h * width / w)) : 900;
+      board.classList.toggle("vertical", portrait);
+      board.style.setProperty("--height", height + "px");
+      board.style.setProperty("--scale", Math.min(w / width, h / height));
+      realign();
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("pageshow", resize);
+    new ResizeObserver(resize).observe(document.documentElement);
+  }
+
+  // src/preferences.mjs
+  function loadPreferences(online2) {
+    const prefs2 = { table: 2, deck: "elements", fast: false, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, sound: true };
+    try {
+      Object.assign(prefs2, JSON.parse(localStorage.getItem("batak.preferences.v1") || "{}"));
+    } catch {
+    }
+    const save2 = () => {
+      try {
+        localStorage.setItem("batak.preferences.v1", JSON.stringify(prefs2));
+      } catch {
+      }
+    };
+    const entryUrl = new URL(location.href);
+    if (!online2 && hosted && entryUrl.searchParams.get("deste") === "iskambil") {
+      prefs2.deck = "standard";
+      save2();
+      entryUrl.searchParams.delete("deste");
+      history.replaceState(null, "", entryUrl);
+    }
+    return { prefs: prefs2, save: save2 };
+  }
+  function appearanceControls({ prefs: prefs2, save: save2, redraw: redraw2, hasDeckPicker: hasDeckPicker2, showVenue: showVenue2, feedback }) {
+    let pendingDeck = null;
+    async function selectDeck(button) {
+      const id = button.dataset.deck;
+      pendingDeck = id;
+      const picker = button.closest(".deck-picker");
+      const status = picker.querySelector("[role=status]");
+      status.textContent = "Kartlar haz\u0131rlan\u0131yor\u2026";
+      try {
+        await warmDeck(id);
+      } catch {
+        if (pendingDeck === id) status.textContent = "Y\xFCklenemedi. Tekrar dokun.";
         return;
       }
-      clearTimeout(draftTimer);
-      const message = { kind: "draft", revision, number: ++draftNumber, value: { picked: [...value.picked], discard: [...value.discard] } };
-      const save2 = () => {
-        if (closed || message.revision !== revision || message.number !== draftNumber) return;
-        toHost(message);
-        draftTimer = setTimeout(save2, 1200);
-      };
+      if (pendingDeck !== id) return;
+      prefs2.deck = id;
       save2();
-    }, move(action) {
-      if (!playing || closed) return;
-      if (host) match.move(0, revision, action);
-      else {
-        clearTimeout(pendingMove);
-        const message = { kind: "move", action, revision };
-        const submit = () => {
-          if (closed || revision !== message.revision) return;
-          toHost(message);
-          pendingMove = setTimeout(submit, 1800);
-        };
-        submit();
+      redraw2();
+      if (hasDeckPicker2()) {
+        const current = el("layer").querySelector(".deck-picker");
+        current.querySelector("[role=status]").textContent = "";
+        for (const b of current.querySelectorAll("[data-deck]")) b.setAttribute("aria-pressed", String(b.dataset.deck === id));
       }
-    } };
+    }
+    const preferences = { speed: "fast", sound: "sound", effects: "fx" };
+    return (button, panel2) => {
+      const { ui: ui2, table } = button.dataset;
+      if (button.dataset.deck && hasDeckPicker2()) {
+        selectDeck(button);
+        return true;
+      }
+      if (table !== void 0 && panel2 === "tables") {
+        prefs2.table = Number(table);
+        save2();
+        showVenue2(prefs2.table);
+        for (const b of el("layer").querySelectorAll("[data-table]")) b.setAttribute("aria-pressed", String(b === button));
+        return true;
+      }
+      if (ui2 in preferences) {
+        const key = preferences[ui2];
+        prefs2[key] = !prefs2[key];
+        save2();
+        feedback();
+        button.setAttribute("aria-checked", String(prefs2[key]));
+        button.focus({ preventScroll: true });
+        return true;
+      }
+      return false;
+    };
+  }
+
+  // src/solo-turn.mjs
+  function createSoloTurn({ clock: clock2, gather: gather2, advance: advance2 }) {
+    let timer;
+    function pause() {
+      clearTimeout(timer);
+      clock2.pause();
+      gather2.pause();
+    }
+    function run(state2, prefs2, impactMs) {
+      clearTimeout(timer);
+      if (state2.phase === "collect") {
+        const wait = gather2.run(state2.turn, prefs2.fast, impactMs);
+        timer = setTimeout(() => advance2(actions(state2)[0]), wait);
+        return;
+      }
+      if (controller(state2) === 0) {
+        if (clock2.active) clock2.resume();
+        else clock2.start(turnPlan(state2.phase));
+        return;
+      }
+      const delay = botDelay(state2.phase, prefs2);
+      timer = setTimeout(() => {
+        const legal = actions(state2);
+        advance2(choose(viewFor(state2, state2.turn), legal));
+      }, Math.max(delay, impactMs));
+    }
+    return { run, pause };
   }
 
   // src/main.mjs
-  var prefs = { table: 2, deck: "elements", fast: false, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, sound: true };
-  try {
-    Object.assign(prefs, JSON.parse(localStorage.getItem("batak.preferences.v1") || "{}"));
-  } catch {
-  }
-  var save = () => {
-    try {
-      localStorage.setItem("batak.preferences.v1", JSON.stringify(prefs));
-    } catch {
-    }
-  };
-  var entryUrl = new URL(location.href);
-  if (!online && hosted && entryUrl.searchParams.get("deste") === "iskambil") {
-    prefs.deck = "standard";
-    save();
-    entryUrl.searchParams.delete("deste");
-    history.replaceState(null, "", entryUrl);
-  }
+  var { prefs, save } = loadPreferences(online);
   var effects = createEffects(el("magic"));
   var tone = createSound();
   var impact = createImpact(el("board"), createCutSound());
   var gather = createGather(el("board"));
-  function resize() {
-    const board = el("board");
-    const { clientWidth: w, clientHeight: h } = document.documentElement;
-    if (!w || !h) return;
-    const portrait = h > w;
-    const width = portrait ? 780 : 1600;
-    const height = portrait ? Math.max(1310, Math.round(h * width / w)) : 900;
-    board.classList.toggle("vertical", portrait);
-    board.style.setProperty("--height", height + "px");
-    board.style.setProperty("--scale", Math.min(w / width, h / height));
+  observeBoard(el("board"), () => {
     impact.realign();
     gather.realign();
-  }
-  resize();
-  window.addEventListener("resize", resize);
-  window.addEventListener("pageshow", resize);
-  new ResizeObserver(resize).observe(document.documentElement);
+  });
   var state = deal();
   var pick = state.rules.min;
-  var timer;
   var panel = null;
   var loading = hosted;
   var room;
@@ -2538,6 +2775,24 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
   });
   var hasDeckPicker = () => panel === "settings" || panel === "tables";
+  var solo = createSoloTurn({ clock, gather, advance });
+  var redraw = () => render(state, prefs, pick, exchange);
+  var appearance = appearanceControls({
+    prefs,
+    save,
+    redraw,
+    hasDeckPicker,
+    showVenue,
+    feedback() {
+      effects(prefs.fx ? state.trump : null);
+      tone(495, prefs.sound);
+    }
+  });
+  function setPanel(key) {
+    panel = key;
+    el("layer").hidden = !key;
+    for (const child of el("board").children) if (child !== el("layer")) child.inert = !!key;
+  }
   function receiveTable(next2, host2, fresh, remaining) {
     if (fresh) {
       exchange = next2.exchange ?? newExchange();
@@ -2546,16 +2801,14 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
       impact.stop();
       if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0 || hasDeckPicker() && controller(state) === 0) {
-        panel = null;
-        el("layer").hidden = true;
-        for (const child of el("board").children) child.inert = false;
+        setPanel(null);
       }
     }
     connected = true;
     state = next2;
     state.guest = !host2;
     if (fresh) pick = state.phase === "bid" && controller(state) === 0 ? actions(state)[1].value : state.rules.min;
-    const cut = fresh && state.phase === "collect" ? detectCut(state.trick, state.trump, state.hands.length) : null;
+    const cut = fresh ? currentCut(state) : null;
     update(cut);
     if (fresh && controller(state) === 0 && ["bid", "trump", "bury", "play"].includes(state.phase)) {
       clock.start({ ms: Math.max(1, Math.min(turnPlan(state.phase).ms, Number(remaining) || 1)) });
@@ -2563,10 +2816,9 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   function update(cut = null) {
     if (loading || online && !connected) return;
-    clearTimeout(timer);
     if (state.phase !== "collect") gather.clear();
     if (!state.trick.length || !prefs.fx || document.hidden) impact.stop();
-    render(state, prefs, pick, exchange);
+    redraw();
     if (cut && prefs.fx && !document.hidden) impact.start(cut, { fast: !online && prefs.fast, audible: prefs.sound });
     effects(prefs.fx ? state.trump : null);
     if (state.phase === "result") {
@@ -2577,26 +2829,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (state.phase === "collect" && !document.hidden && !panel) gather.run(state.turn, false, impact.remaining);
       return;
     }
-    if (panel || document.hidden) {
-      clock.pause();
-      gather.pause();
-      return;
-    }
-    if (state.phase === "collect") {
-      const wait = gather.run(state.turn, prefs.fast, impact.remaining);
-      timer = setTimeout(() => advance(actions(state)[0]), wait);
-      return;
-    }
-    if (controller(state) === 0) {
-      if (clock.active) clock.resume();
-      else clock.start(turnPlan(state.phase));
-      return;
-    }
-    const delay = state.phase === "bury" ? 3e3 : state.phase === "trump" ? 1100 : 710;
-    timer = setTimeout(() => {
-      const legal = actions(state);
-      advance(choose(viewFor(state, state.turn), legal));
-    }, Math.max(prefs.fast ? Math.max(320, delay * 0.34) : delay, impact.remaining));
+    if (panel || document.hidden) solo.pause();
+    else solo.run(state, prefs, impact.remaining);
   }
   function advance(move) {
     if (online) {
@@ -2608,9 +2842,9 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     apply(state, move);
     if (state.phase === "bid") pick = actions(state)[1].value;
     tone(sounds[move.type], prefs.sound);
-    const cut = move.type === "play" && state.phase === "collect" ? detectCut(state.trick, state.trump, state.hands.length) : null;
+    const cut = currentCut(state);
     if (cut && prefs.fx && hosted) {
-      render(state, prefs, pick, exchange);
+      redraw();
       loading = true;
       el("board").inert = true;
       prepareImpact(cut.suit).finally(() => {
@@ -2621,16 +2855,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     } else update(cut);
   }
   function openPanel(key) {
-    clearTimeout(timer);
-    if (!online) clock.pause();
-    if (key) {
-      impact.stop();
-      if (!online) gather.pause();
-    }
+    if (!online) solo.pause();
+    if (key) impact.stop();
     if (key === "settings" && panel !== key) selectedMode = state.rules.id;
-    panel = key;
-    el("layer").hidden = !key;
-    for (const child of el("board").children) if (child !== el("layer")) child.inert = !!key;
+    setPanel(key);
     if (key) modal(key, state, prefs, selectedMode);
     else update();
   }
@@ -2643,7 +2871,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   function refreshExchange() {
     if (online) room.draft(exchange);
-    render(state, prefs, pick, exchange);
+    redraw();
   }
   function takeCards(ids) {
     if (state.phase !== "bury" || controller(state) !== 0) return;
@@ -2656,8 +2884,9 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var controls = {
     takeAll: () => takeCards(state.revealed.map((c) => c.id).filter((id) => !exchange.picked.includes(id))),
     bury: () => {
-      if (state.phase !== "bury" || controller(state) !== 0 || exchange.discard.length !== exchange.picked.length) return;
-      advance(finishExchange(viewFor(state, 0), exchange));
+      if (state.phase !== "bury" || controller(state) !== 0) return;
+      const [move] = actions(state, exchange);
+      if (move) advance(move);
     },
     offer: () => advance({ type: "bid", value: pick }),
     pass: () => advance({ type: "bid", value: 0 }),
@@ -2673,30 +2902,6 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       restart(true, selectedMode);
     }
   };
-  var pendingDeck = null;
-  async function selectDeck(button) {
-    const id = button.dataset.deck;
-    pendingDeck = id;
-    const picker = button.closest(".deck-picker");
-    const status = picker.querySelector("[role=status]");
-    status.textContent = "Kartlar haz\u0131rlan\u0131yor\u2026";
-    try {
-      await warmDeck(id);
-    } catch {
-      if (pendingDeck === id) status.textContent = "Y\xFCklenemedi. Tekrar dokun.";
-      return;
-    }
-    if (pendingDeck !== id) return;
-    prefs.deck = id;
-    save();
-    render(state, prefs, pick, exchange);
-    if (hasDeckPicker()) {
-      const current = el("layer").querySelector(".deck-picker");
-      current.querySelector("[role=status]").textContent = "";
-      for (const b of current.querySelectorAll("[data-deck]")) b.setAttribute("aria-pressed", String(b.dataset.deck === id));
-    }
-  }
-  var preferences = { speed: "fast", sound: "sound", effects: "fx" };
   el("board").addEventListener("click", (e) => {
     if (e.target === el("layer") && panel !== "result") {
       openPanel(null);
@@ -2704,32 +2909,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
     const button = e.target.closest("button");
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
-    const { ui: ui2, bid, trump: trump2, card: card2, table, mode, take, undo } = button.dataset;
-    if (button.dataset.deck && hasDeckPicker()) {
-      selectDeck(button);
-      return;
-    }
+    const { ui: ui2, bid, trump: trump2, card: card2, mode, take, undo } = button.dataset;
+    if (appearance(button, panel)) return;
     if (mode && !online && panel === "settings") {
       selectedMode = mode;
       openPanel("settings");
       el("layer").querySelector("[aria-pressed=true]").focus({ preventScroll: true });
-      return;
-    }
-    if (table !== void 0 && panel === "tables") {
-      prefs.table = Number(table);
-      save();
-      showVenue(prefs.table);
-      for (const b of el("layer").querySelectorAll("[data-table]")) b.setAttribute("aria-pressed", String(b === button));
-      return;
-    }
-    if (ui2 in preferences) {
-      const key = preferences[ui2];
-      prefs[key] = !prefs[key];
-      save();
-      effects(prefs.fx ? state.trump : null);
-      tone(495, prefs.sound);
-      button.setAttribute("aria-checked", String(prefs[key]));
-      button.focus({ preventScroll: true });
       return;
     }
     if (ui2) {
