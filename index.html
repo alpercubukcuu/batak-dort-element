@@ -848,6 +848,18 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     { name: "Karo", file: "Karo", ink: "#c91035", color: "#ff7182", path: "M50 1Q68 29 90 50Q68 71 50 99Q32 71 10 50Q32 29 50 1Z" }
   ];
   var faceId = (c, style) => style === "standard" ? standard[c.suit].file + "-" + ranks[c.rank - 2] : c.id;
+  var standardOrder = [0, 1, 3, 2];
+  function standardHand(cards) {
+    const groups = standard.map(() => []);
+    for (const c of cards) groups[c.suit].push(c);
+    const present = standardOrder.filter((i) => groups[i].length);
+    if (present.length === 3) {
+      const [a, b, c] = present;
+      if (standard[a].ink === standard[b].ink) present.splice(1, 2, c, b);
+      else if (standard[b].ink === standard[c].ink) present.splice(0, 2, b, a);
+    }
+    return present.flatMap((i) => groups[i]);
+  }
 
   // src/art.mjs
   var art2 = Object.fromEntries(Object.entries(images).map(([id, data]) => {
@@ -873,6 +885,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       id,
       title,
       suits: suits2,
+      order: id === "standard" ? standardOrder : suits2.map((_, i) => i),
+      arrange: id === "standard" ? standardHand : (cards) => cards,
       image: (c) => art2[faceId(c, id)],
       name: (c) => suits2[c.suit].name + " " + ranks[c.rank - 2],
       mark: (i) => {
@@ -952,7 +966,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const span = matchMedia("(pointer:coarse)").matches ? 1092 : 936;
     const stride = Math.min(151, span / Math.max(1, v.hand.length - 1));
     const columns = Math.ceil(v.hand.length / (v.hand.length > 7 ? 2 : 1));
-    return v.hand.map((c, i) => {
+    return pack.arrange(v.hand).map((c, i) => {
       const row = Math.floor(i / columns);
       const count = row ? v.hand.length - columns : columns;
       const gap = Math.min(146, 600 / Math.max(1, count - 1));
@@ -968,7 +982,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     if (!v.open || !v.exposed.length) return "";
     const control = v.phase === "play" && v.owner === 0 && v.turn === v.open;
     const text = v.open === 2 ? seatName(v.open) + " \xB7 A\xE7\u0131k el" : "<span>" + seatName(v.open) + "</span>A\xE7\u0131k el";
-    const buttons = v.exposed.map((c) => {
+    const buttons = pack.arrange(v.exposed).map((c) => {
       const ok = control && legal.some((m) => m.value === c.id);
       return '<button data-card="' + c.id + '" class="' + (ok ? "valid" : control ? "locked" : "") + '" ' + (ok ? "" : "disabled") + ">" + face(c) + "</button>";
     }).join("");
@@ -1011,7 +1025,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       return label(v.bid ? "En y\xFCksek teklif  \xB7  " + line : "\u0130hale") + '<h1>Ka\xE7 el al\u0131rs\u0131n?</h1><div class="row bids">' + bids + '</div><div class="row commands">' + ui("pass", "Pas", "secondary") + ui("offer", pick2 + " teklif et " + icon("right"), "gold") + "</div>";
     }
     if (v.phase === "trump") {
-      const options = pack.suits.map((e, i) => `<button class="element" data-trump="${i}" style="--ink:${e.color}">${pack.mark(i)}${e.name}<small>${v.hand.filter((c) => c.suit === i).length} kart</small></button>`).join("");
+      const options = pack.order.map((i) => `<button class="element" data-trump="${i}" style="--ink:${pack.suits[i].color}">${pack.mark(i)}${pack.suits[i].name}<small>${v.hand.filter((c) => c.suit === i).length} kart</small></button>`).join("");
       return label("\u0130hale \xB7 " + v.bid + " el") + "<h1>" + (own ? "Kozunu se\xE7" : name + " koz se\xE7iyor\u2026") + "</h1>" + (own ? '<div class="row">' + options + "</div>" : "");
     }
     return "";
