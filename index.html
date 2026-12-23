@@ -238,13 +238,13 @@ section a.gold{text-decoration:none}
 .room-card .mode-options input{position:absolute;width:1px;height:1px;opacity:0}
 .room-card .mode-options label,.solo-mode{flex:1;cursor:pointer;color:#efdfc8;border:1px solid #72553e;border-radius:10px;background:#110d1b;text-align:center;padding:12px 0;margin:0}
 .mode-options small,.solo-mode small{display:block;font-size:.84em;opacity:.8;margin-top:5px}
-.mode-options input:checked+label,.solo-mode.chosen{background:linear-gradient(150deg,#533422,#2c1d1c);border-color:#ffd282;color:#ffdf9d;box-shadow:inset 0 0 0 2px #251516,inset 0 0 0 3px #ca995865}
+.mode-options input:checked+label,.solo-mode[aria-pressed=true]{background:linear-gradient(150deg,#533422,#2c1d1c);border-color:#ffd282;color:#ffdf9d;box-shadow:inset 0 0 0 2px #251516,inset 0 0 0 3px #ca995865}
 .mode-options input:focus-visible+label{outline:2px solid white}
 .room-chair em{font-style:normal;font-weight:700;font-size:13px}
 .team-0{color:#8fe0cd}.team-1{color:#feb28b}
 .chairs{align-items:flex-start}
 .pair{font-size:14px;font-weight:600;border:1px solid #bf955d;color:var(--gold);padding:7px 9px;border-radius:7px}
-.solo-mode{font-size:24px;padding:20px}
+.solo-mode{font-size:24px;padding:14px 8px}
 .vertical .solo-mode{font-size:30px}
 [data-mode=buried] .seat2{left:335px;top:420px}
 [data-mode=buried] .rack2{left:183px;top:425px;transform:rotate(-90deg)}
@@ -306,6 +306,17 @@ section a.gold{text-decoration:none}
 .vertical .solo-mode{padding-inline:8px}
 .vertical .solo-mode small{font-size:22px}
 #board:not(.vertical) .solo-mode small{font-size:18px}
+
+.settings-modes{margin-bottom:9px}
+.mode-heading{font-size:21px;font-weight:600;text-align:left;margin-bottom:11px;color:#ffdfa3}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.mode-grid .solo-mode{position:relative}
+.mode-grid .solo-mode[aria-pressed=true]::after{content:'✓';position:absolute;top:5px;right:9px;font-size:16px;font-weight:700}
+.mode-note{color:#d7c3ad;font-size:17px;line-height:1.4}
+.vertical .mode-heading{font-size:29px}
+.vertical .mode-note{font-size:24px}
+.vertical .mode-grid .solo-mode{padding-block:22px}
+.vertical .mode-grid .solo-mode[aria-pressed=true]::after{font-size:22px}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -840,9 +851,9 @@ section a.gold{text-decoration:none}
     const rows = scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${who(i)} ${owner === i ? icon("crown") : ""}</td><td>${taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
     return "<table><thead><tr><th>" + (teams ? "Tak\u0131m" : "Oyuncu") + "</th><th>El</th>" + (result ? "<th>Bu tur</th>" : "") + "<th>Toplam</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
-  function modal(key, s, prefs2) {
+  function modal(key, s, prefs2, selectedMode2 = s.rules.id) {
     const result = key === "result";
-    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", reset: "Botlarla oyna", result: resultTitle(s) }[key];
+    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", result: resultTitle(s) }[key];
     let body = "";
     if (result || key === "scores") {
       body = label(roundLabel(s)) + standings(s, result);
@@ -868,12 +879,19 @@ section a.gold{text-decoration:none}
         ["effects", "Koz efektleri", prefs2.fx ? "A\xE7\u0131k" : "Kapal\u0131"],
         ["sound", "Ses", prefs2.sound ? "A\xE7\u0131k" : "Kapal\u0131"]
       ].filter(([k]) => !s.players || k !== "speed").map(([k, t, x]) => ui(k, t + "<b>" + x + "</b>", "setting")).join("");
-      const create = !s.players && location.protocol.startsWith("http") ? '<a class="gold" href="?oda=1">Oda kur</a>' : "";
-      const action = s.players ? ui("leave", "Masadan ayr\u0131l", "secondary") : ui("reset", "Botlarla oyna", "secondary");
-      body = '<div class="settings">' + options + '<div class="row">' + action + create + "</div></div>";
+      const web = location.protocol.startsWith("http");
+      const modePicker = s.players ? "" : `<div class="settings-modes" role="group" aria-label="Oyun modu">
+      <div class="mode-heading">Oyun modu</div>
+      <div class="mode-grid">${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">
+        ${m.name}<small>${m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi"}</small></button>`).join("")}</div>
+    </div>`;
+      const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
+      const create = !s.players && web ? '<a class="gold" href="' + roomUrl + '">Oda kur</a>' : "";
+      const action = s.players ? ui("leave", "Masadan ayr\u0131l", "secondary") : ui("reset", "Botlarla oyna", web ? "secondary" : "gold");
+      const note = s.players ? "" : '<div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 sona erer.</div>';
+      body = '<div class="settings">' + modePicker + options + '<div class="row">' + action + create + "</div>" + note + "</div>";
     }
     if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
-    if (key === "reset") body = '<p>Mod se\xE7ince yeni ma\xE7 ba\u015Flar. Mevcut ma\xE7 s\u0131f\u0131rlan\u0131r.</p><div class="row">' + Object.values(modes).map((m) => '<button data-mode="' + m.id + '" class="solo-mode ' + (m === s.rules ? "chosen" : "") + '">' + m.name + "<small>" + (m.id === "teams" ? "1 e\u015F \xB7 2 rakip" : m.seats - 1 + " bot") + "</small></button>").join("") + "</div>";
     if (key === "last") {
       const h = s.history.at(-1);
       body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
@@ -1510,7 +1528,7 @@ section a.gold{text-decoration:none}
       check(seat2(p.seat));
       return { seat: p.seat, card: checkedCard(p.card) };
     });
-    const history = v.history.map((h) => {
+    const history2 = v.history.map((h) => {
       check(seat2(h.winner));
       return { winner: h.winner, plays: plays(h.plays) };
     });
@@ -1522,7 +1540,7 @@ section a.gold{text-decoration:none}
       players: v.players.map(profile),
       rules,
       size,
-      history,
+      history: history2,
       trick: plays(v.trick),
       revealed,
       exposed,
@@ -2107,6 +2125,7 @@ section a.gold{text-decoration:none}
   var room;
   var connected = false;
   var selection = [];
+  var selectedMode;
   var sounds = { bury: 440, bid: 387, trump: 660, play: 285, collect: 507 };
   var clock = createClock({
     paint: paintClock,
@@ -2204,10 +2223,11 @@ section a.gold{text-decoration:none}
       impact.stop();
       if (!online) gather.pause();
     }
+    if (key === "settings" && panel !== key) selectedMode = state.rules.id;
     panel = key;
     el("layer").hidden = !key;
     for (const child of el("board").children) if (child !== el("layer")) child.inert = !!key;
-    if (key) modal(key, state, prefs);
+    if (key) modal(key, state, prefs, selectedMode);
     else update();
   }
   function restart(fresh, mode = state.rules.id) {
@@ -2225,7 +2245,15 @@ section a.gold{text-decoration:none}
     pass: () => advance({ type: "bid", value: 0 }),
     close: () => openPanel(null),
     next: () => online ? room.move({ type: "next" }) : restart(state.winners.length > 0),
-    restart: () => restart(true)
+    reset: () => {
+      if (online) return;
+      if (location.protocol.startsWith("http")) {
+        const url2 = new URL(location.href);
+        url2.searchParams.set("mod", selectedMode);
+        history.replaceState(null, "", url2);
+      }
+      restart(true, selectedMode);
+    }
   };
   var preferences = { speed: "fast", sound: "sound", effects: "fx" };
   el("board").addEventListener("click", (e) => {
@@ -2236,8 +2264,10 @@ section a.gold{text-decoration:none}
     const button = e.target.closest("button");
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
     const { ui: ui2, bid, trump: trump2, card: card2, table, mode } = button.dataset;
-    if (mode && !online) {
-      restart(true, mode);
+    if (mode && !online && panel === "settings") {
+      selectedMode = mode;
+      openPanel("settings");
+      el("layer").querySelector("[aria-pressed=true]").focus({ preventScroll: true });
       return;
     }
     if (table !== void 0) {
