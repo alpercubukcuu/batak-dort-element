@@ -68,7 +68,7 @@ section{max-height:860px;overflow:auto;position:relative;padding:45px 62px;text-
 .venue{font-size:22px;background:#100e18;border:2px solid #836b53;border-radius:11px;padding:7px 7px 15px}.venue.chosen{color:var(--gold);border-color:var(--gold)}
 .venue img{width:308px;display:block;border-radius:6px;margin-bottom:15px}
 .guide{width:670px;text-align:left}.guide b{color:#ffce80}table{border-collapse:collapse;width:100%;margin:26px 0;font-size:22px}th,td{text-align:right;border-bottom:1px solid #ebcd932b;padding:13px 15px}td:first-child,th:first-child{text-align:left}th{color:#dac19c;font-size:18px}.you{background:#ffd4731b;color:#ffdd91}
-.settings{display:grid;gap:12px}.setting{justify-content:space-between;font-size:22px;padding:17px 18px;background:#ffffff0a;border-radius:6px}.setting b{color:var(--gold)}.settings .row{margin-top:15px;gap:18px}.old{width:140px;font-size:20px}.old img{border-radius:6px;margin:16px 0}.old.win img{box-shadow:0 0 0 3px #ffd47e,0 0 26px #ffca6888}.old.win{color:var(--gold)}
+.old{width:140px;font-size:20px}.old img{border-radius:6px;margin:16px 0}.old.win img{box-shadow:0 0 0 3px #ffd47e,0 0 26px #ffca6888}.old.win{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* The ring is independent of the portrait, preserving the character artwork. */
 .seat0 .portrait{position:relative}
@@ -236,16 +236,11 @@ section a.gold{text-decoration:none}
 .mode-options{border:0;margin:0 0 20px;padding:0;display:flex;gap:7px;min-width:0}
 .mode-options legend{text-align:left;font-size:15px;font-weight:600;color:#ffe6b5;margin-bottom:8px}
 .room-card .mode-options input{position:absolute;width:1px;height:1px;opacity:0}
-.room-card .mode-options label,.solo-mode{flex:1;cursor:pointer;color:#efdfc8;border:1px solid #72553e;border-radius:10px;background:#110d1b;text-align:center;padding:12px 0;margin:0}
-.mode-options small,.solo-mode small{display:block;font-size:.84em;opacity:.8;margin-top:5px}
-.mode-options input:checked+label,.solo-mode[aria-pressed=true]{background:linear-gradient(150deg,#533422,#2c1d1c);border-color:#ffd282;color:#ffdf9d;box-shadow:inset 0 0 0 2px #251516,inset 0 0 0 3px #ca995865}
 .mode-options input:focus-visible+label{outline:2px solid white}
 .room-chair em{font-style:normal;font-weight:700;font-size:13px}
 .team-0{color:#8fe0cd}.team-1{color:#feb28b}
 .chairs{align-items:flex-start}
 .pair{font-size:14px;font-weight:600;border:1px solid #bf955d;color:var(--gold);padding:7px 9px;border-radius:7px}
-.solo-mode{font-size:24px;padding:14px 8px}
-.vertical .solo-mode{font-size:30px}
 [data-mode=buried] .seat2{left:335px;top:420px}
 [data-mode=buried] .rack2{left:183px;top:425px;transform:rotate(-90deg)}
 [data-mode=buried] .play2{--dx:-140px;--dy:4px;--angle:-10deg;--from:-530px,0px}
@@ -299,25 +294,9 @@ section a.gold{text-decoration:none}
 #board[data-mode=teams].vertical .seat2 .name{max-width:440px}
 #board[data-mode=teams].vertical[data-phase=bid] .seat2 .name,#board[data-mode=teams].vertical[data-phase=trump] .seat2 .name{max-width:233px;font-size:21px;flex-wrap:wrap}
 
-.room-card #solo{background:#211828;color:#ffe2a8;border:1px solid #cc9f61;box-shadow:none;margin:0 0 10px}
+.room-card #solo{background:#211828;color:#ffe2a8;border:1px solid #cc9f61;box-shadow:none;margin-top:10px}
 .room-card #solo:focus-visible{outline:2px solid #fff1ad}
 .room-card #solo:hover{background:#362534}
-.solo-mode small{white-space:nowrap}
-.vertical .solo-mode{padding-inline:8px}
-.vertical .solo-mode small{font-size:22px}
-#board:not(.vertical) .solo-mode small{font-size:18px}
-
-.settings-modes{margin-bottom:9px}
-.mode-heading{font-size:21px;font-weight:600;text-align:left;margin-bottom:11px;color:#ffdfa3}
-.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.mode-grid .solo-mode{position:relative}
-.mode-grid .solo-mode[aria-pressed=true]::after{content:'✓';position:absolute;top:5px;right:9px;font-size:16px;font-weight:700}
-.mode-note{color:#d7c3ad;font-size:17px;line-height:1.4}
-.vertical .mode-heading{font-size:29px}
-.vertical .mode-note{font-size:24px}
-.vertical .mode-grid .solo-mode{padding-block:22px}
-.vertical .mode-grid .solo-mode[aria-pressed=true]::after{font-size:22px}
-
 .reveal button{width:104px;aspect-ratio:2/3;border-radius:7px}
 .reveal [data-take]{transition:transform .16s,box-shadow .16s}
 .reveal [data-take]:hover,.reveal [data-take]:focus-visible{transform:translateY(-7px);box-shadow:0 0 0 3px #ffde99,0 0 24px #ebbb6a88}
@@ -331,6 +310,101 @@ section a.gold{text-decoration:none}
 .vertical .expiry-note{font-size:25px;margin-top:18px}
 .vertical[data-phase=bury] #action{top:var(--middle)}
 .vertical[data-phase=bury] .reveal{margin:13px auto 18px}
+
+/* Shared mode emblems and selection states */
+.mode-icon{display:block;width:110px;aspect-ratio:4/3;flex:none;filter:drop-shadow(0 4px 5px #06030d66)}
+.brand .mode-icon{width:61px}
+.room-card h1 .mode-icon{width:74px;margin:0 auto 6px}
+.room-card .mode-options label,.solo-mode{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+  cursor:pointer;color:#fff1dc;flex:1;min-width:0;margin:0;padding:16px 2px 18px;
+  background:linear-gradient(155deg,#362c42,#231d31);border:2px solid #54455d;border-radius:18px
+}
+.solo-mode strong,.current-mode strong{font-size:32px;line-height:1.25;margin-top:9px;font-weight:700}
+.solo-mode small,.current-mode small,.mode-options small{display:block;font-size:25px;line-height:1.3;color:#d7cdda;margin-top:3px;font-weight:500;white-space:nowrap}
+.mode-options input:checked+label,.solo-mode[aria-pressed=true]{background:linear-gradient(150deg,#543a30,#32222b);border-color:#ffce7f;box-shadow:inset 0 0 18px #ffbd4b0e;color:#ffda94}
+.mode-options input:checked+label small,.solo-mode[aria-pressed=true] small{color:#ffdfaa}
+.mode-options input:checked+label:after,.solo-mode[aria-pressed=true]:after{position:absolute;content:'';right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#ffda94 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 5 5 9-10' fill='none' stroke='%23281a28' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
+.room-card .mode-options label{padding:11px 1px;border-radius:12px;font-size:clamp(14px,4vw,17px);gap:3px}
+.mode-options .mode-icon{width:clamp(48px,14vw,68px)}
+.mode-options small{font-size:14px;margin-top:0}
+.mode-options input:checked+label:after{width:16px;height:16px;top:4px;right:4px}
+
+/* The left column starts a match. Preferences affect only this device. */
+section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px;background:radial-gradient(ellipse at 16% 0,#392b40,transparent 56%),linear-gradient(135deg,#211a2d,#14121f 88%)}
+.settings-panel .close{top:33px;right:44px;width:60px;height:60px}
+.settings-panel .close .icon{width:32px;height:32px}
+.settings-panel h1{margin:0 0 30px;padding:1px 0 24px;font-size:52px;line-height:1.1;border-bottom:1px solid #efcc923b}
+.settings{display:grid;grid-template-columns:658px 414px;gap:44px}
+.settings h2{font-size:30px;font-weight:650;line-height:1.3;color:var(--gold);margin:0 0 20px}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.mode-description{font-size:25px;line-height:1.38;color:#f2e7df;margin:22px 0 24px;min-height:2.76em}
+.settings .row{margin:0;gap:16px}
+.settings .row :is(.gold,.secondary){flex:1;min-width:0;font-size:28px;height:82px;border-radius:15px;gap:13px;padding:0 10px}
+.settings .icon{width:34px;height:34px}
+.mode-note{margin-top:16px;font-size:22px;text-align:center;line-height:1.3;color:#c9bacc}
+.preferences{border-left:1px solid #efcc923b;padding-left:42px}
+.preferences h2{margin-bottom:5px}
+.preferences .setting{font-size:27px;gap:16px;width:100%;font-weight:550;min-height:104px;text-align:left}
+.setting+.setting{border-top:1px solid #f0d3ff26}
+.setting .icon{color:#e7c78e}
+.setting i{margin-left:auto;width:77px;height:44px;padding:5px;border-radius:30px;background:#575062;flex:none;transition:background .16s}
+.setting i:before{display:block;content:'';width:34px;height:34px;border-radius:50%;background:#ece5eb;box-shadow:0 1px 5px #140c1f55;transition:transform .16s}
+.setting[aria-checked=true] i{background:linear-gradient(#ffe5ae,#efb965)}
+.setting[aria-checked=true] i:before{background:#342036;transform:translateX(33px)}
+.settings.online{grid-template-columns:471px 414px}
+.current-mode{display:flex;align-items:center;gap:23px}
+.online .mode-description{min-height:0}
+.online .row .secondary{color:#ffb9a9;border-color:#fcac9559}
+@media(prefers-reduced-motion:reduce){.setting i,.setting i:before{transition:none}}
+.vertical section.settings-panel{padding:36px 35px 24px}
+.vertical .settings-panel h1{margin:0 0 26px;font-size:54px;padding-bottom:25px}
+.vertical .settings-panel .close{right:29px;top:22px;width:80px;height:80px}
+.vertical .settings-panel .close .icon{width:44px;height:44px}
+.vertical .settings{grid-template-columns:1fr;gap:30px}
+.vertical .settings h2{font-size:34px}
+.vertical .solo-mode strong,.vertical .current-mode strong{font-size:34px}
+.vertical .solo-mode small,.vertical .current-mode small{font-size:29px}
+.vertical .mode-description{font-size:30px;min-height:0;margin:19px 0 24px}
+.vertical .mode-note{font-size:26px}
+.vertical .settings .row :is(.gold,.secondary){height:98px;font-size:32px;gap:12px}
+.vertical .preferences{border:0;padding:24px 0 0;border-top:1px solid #efcc923b}
+.vertical .preferences h2{margin-bottom:0}
+.vertical .preferences .setting{font-size:34px;gap:20px;min-height:100px}
+.vertical .settings .icon{width:41px;height:41px}
+.vertical .setting i{transform:scale(1.23);transform-origin:right}
+@media (pointer:coarse) and (orientation:landscape){
+  .settings-panel .close{width:80px;height:80px;top:22px}
+  .settings-panel .close .icon{width:44px;height:44px}
+  .mode-description{font-size:28px}
+  .mode-note{font-size:25px}
+  .settings .row :is(.gold,.secondary){min-height:94px}
+}
+#settings-seconds{color:var(--gold);font-variant-numeric:tabular-nums}
+.room-card :is(#connect,#solo){display:flex;align-items:center;justify-content:center;gap:10px}
+.room-card .icon{width:22px;height:22px}
+.room-card #error:empty{margin:14px 0 0}
+@media(max-height:740px){
+  #room{padding-block:10px}
+  .room-card:has(form){padding-block:20px}
+  .room-card:has(form) h1{margin:8px 0 14px;font-size:30px}
+  .room-card .avatar-list{margin:14px 0}
+  .room-card .mode-options{margin-bottom:14px}
+  .room-card label[for=nickname]{margin-top:14px}
+}
+@media(max-height:480px) and (min-width:650px){
+  #room .room-card:has(form .mode-options){width:min(740px,100%);padding:18px 24px}
+  .room-card:has(.mode-options) .room-mark{display:none}
+  .room-card:has(.mode-options) h1{margin:0 0 8px}
+  .room-card form:has(.mode-options){display:grid;grid-template-columns:1fr 1fr;column-gap:22px;text-align:left;align-items:center}
+  .room-card form:has(.mode-options)>:is(.avatar-list,label,input,#error){grid-column:1}
+  .room-card form:has(.mode-options) .avatar-list{margin:6px 0 10px;gap:10px}
+  .room-card form .room-avatar{width:57px}
+  .room-card form:has(.mode-options) label[for=nickname]{margin:4px 0}
+  .room-card .mode-options{grid-area:1 / 2 / 5 / 3;margin:0}
+  .room-card form #solo{grid-area:5 / 1;margin:10px 0 0}
+  .room-card form:has(.mode-options) #connect{grid-area:5 / 2;margin-top:10px}
+}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -656,8 +730,38 @@ section a.gold{text-decoration:none}
     } };
   }
 
+  // src/mode-art.mjs
+  var fanCard = (angle) => `<g transform="rotate(${angle} 60 74)">
+  <rect x="37" y="10" width="46" height="68" rx="6" fill="#412638" stroke="#ffcf83" stroke-width="3"/>
+  <path fill="#915037" d="M42 16H78V72H42z"/><path fill="#623448" d="M42 16H78L42 72z"/>
+  <path fill="#ffe5a2" d="M60 23 65 38 77 44 65 49 60 65 55 49 43 44 55 38z"/>
+  <path fill="#cf7b38" d="m60 34 5 10-5 10-5-10z"/><path d="M46 20h2m24 48h2" stroke="#fff4ca" stroke-width="3"/></g>`;
+  var shield = (x, y, tilt, base, edge) => `<g transform="translate(${x} ${y}) rotate(${tilt} 26 31)">
+  <path d="M26 0Q38 9 52 9V30Q52 50 26 64Q0 50 0 30V9Q14 9 26 0Z" fill="${base}" stroke="${edge}" stroke-width="3"/>
+  <path d="M26 7Q38 14 46 14V30Q46 46 26 57Z" fill="${edge}" opacity=".26"/>
+  <path d="m26 14 5 12 11 5-11 4-5 13-5-13-11-4 11-5z" fill="${edge}"/></g>`;
+  var art = {
+    classic: [-29, 29, 0].map(fanCard).join(""),
+    buried: `<g stroke="#a7f7e4" stroke-width="3" stroke-linejoin="round">
+    <path fill="#163346" d="m14 48 46-19 46 19v15L60 83 14 63z"/>
+    <path fill="none" d="m14 55 46 20 46-20"/>
+    <path fill="#246568" d="m14 48 46-19 46 19-46 20z"/>
+    <path fill="#103a49" stroke-width="2" d="m28 48 32-13 32 13-32 13z"/>
+    <path fill="#98f0d8" stroke="#16313c" stroke-width="4" d="M51 6h18v22h16L60 53 35 28h16z"/>
+    <path fill="#e1fff6" stroke="none" d="M54 9h6v39L42 31h12z"/></g>`,
+    teams: shield(10, 10, -14, "#4d3875", "#c0a6ff") + shield(56, 17, 14, "#713961", "#ffbedb")
+  };
+  var modeIcon = (id) => `<svg class="mode-icon ${id}" aria-hidden="true" viewBox="0 0 120 90" stroke-linecap="round">${art[id]}</svg>`;
+  var modeCount = (m) => m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi";
+  var modeTile = (m) => `${modeIcon(m.id)}<strong>${m.name}</strong><small>${modeCount(m)}</small>`;
+  var modeDescription = {
+    classic: "Herkes kendi i\xE7in oynar. \u0130haleyi kazan, kozu se\xE7 ve s\xF6yledi\u011Fin kadar el al.",
+    buried: "\u0130haleyi kazan\u0131rsan ortadaki 4 karttan istediklerini al, yerine ayn\u0131 say\u0131da kart g\xF6m.",
+    teams: "\u0130ki\u015Ferli tak\u0131mlarla oyna. \u0130haleyi kazan\u0131rsan orta\u011F\u0131n\u0131n a\xE7\u0131k kartlar\u0131n\u0131 da sen oynars\u0131n."
+  };
+
   // src/art.mjs
-  var art = Object.fromEntries(Object.entries(images).map(([id, data]) => {
+  var art2 = Object.fromEntries(Object.entries(images).map(([id, data]) => {
     if (data.startsWith("./assets/")) return [id, data];
     const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
     return [id, URL.createObjectURL(new Blob([bytes], { type: id.startsWith("impact-") ? "image/png" : "image/jpeg" }))];
@@ -678,6 +782,12 @@ section a.gold{text-decoration:none}
   var cardName = (c) => elements[c.suit].name + " " + ranks[c.rank - 2];
   var mark = (i) => '<svg viewBox="' + (i === 3 ? "0 0 1024 1340" : "0 0 1024 1024") + '" class="sign" style="color:' + elements[i].color + '"><path fill="currentColor" d="' + elements[i].path + '"/></svg>';
   var lines = {
+    sound: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
+    effects: "M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5z M19 2v6m-3-3h6 M20 17v4m-2-2h4",
+    speed: "M3 6l7 6-7 6 M13 6l7 6-7 6",
+    bot: "M12 3v4 M10 3h4 M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2z M8 12v2m8-2v2 M1 12v4m22-4v4",
+    group: "M14 21v-2a6 6 0 0 0-12 0v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3a4 4 0 0 1 0 8m0 3q6 0 6 7",
+    leave: "M11 3H4v18h7 M9 12h13m-5-5 5 5-5 5",
     tables: "M3 5h18v14H3z M3 16l6-6 4 4 3-3 5 5 M15 8h.1",
     scores: "M8 3h8v5q0 6-4 6T8 8z M8 5H3q0 6 6 6 M16 5h5q0 6-6 6 M12 14v5 M7 21h10",
     help: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12 12 14M12 17h.01",
@@ -697,7 +807,7 @@ section a.gold{text-decoration:none}
   var seatName = (i) => roster[i][0];
   var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
   var nav = (key, label2) => ui(key, icon(key), "nav", label2);
-  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${art[c.id]}" alt="${cardName(c)}">`;
+  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${art2[c.id]}" alt="${cardName(c)}">`;
   var label = (txt) => `<div class="eyebrow">${txt}</div>`;
   function paintClock(n, ratio) {
     const portrait = el("me").querySelector(".portrait");
@@ -706,6 +816,8 @@ section a.gold{text-decoration:none}
     portrait.style.setProperty("--sweep", ratio * 360 + "deg");
     const counter = el("seconds");
     if (counter.textContent !== String(n)) counter.textContent = n;
+    const inSettings = el("settings-seconds");
+    if (inSettings && inSettings.textContent !== String(n)) inSettings.textContent = n;
   }
   function seat(v, i) {
     const [name, id, x, y] = roster[i];
@@ -718,7 +830,7 @@ section a.gold{text-decoration:none}
     }
     if (v.phase === "collect" && active) info = "Eli ald\u0131";
     return `<div class="seat seat${i} ${active ? "active" : ""}">
-    <div class="portrait" style="background-image:url('${art[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : ""}</div>
+    <div class="portrait" style="background-image:url('${art2[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : ""}</div>
     <div class="name">${v.owner === i ? icon("crown") : ""}${v.mode === "teams" && i === 2 ? "E\u015Fin \xB7 " : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></div>`;
   }
   function backs(n, i) {
@@ -880,8 +992,8 @@ section a.gold{text-decoration:none}
     board.classList.toggle("exposed", v.open > 0 && v.exposed.length > 0);
     board.classList.toggle("connected", !!s.players);
     board.style.setProperty("--tone", elements[v.trump]?.color || "#ffdb91");
-    el("land").style.backgroundImage = 'url("' + art["masa" + prefs2.table] + '")';
-    el("hud").innerHTML = `<div class="brand">${star}<div><b>${v.mode === "classic" ? "Batak" : s.rules.name}</b><small>${roundLabel(s)}</small></div></div>
+    el("land").style.backgroundImage = 'url("' + art2["masa" + prefs2.table] + '")';
+    el("hud").innerHTML = `<div class="brand">${modeIcon(s.rules.id)}<div><b>${v.mode === "classic" ? "Batak" : s.rules.name}</b><small>${roundLabel(s)}</small></div></div>
    ${s.players ? '<span class="live-count">\u25CF ' + s.players.filter(Boolean).length + " / " + v.counts.length + "</span>" : ""}
    <nav>${nav("tables", "Masa de\u011Fi\u015Ftir")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
     const reserve = v.mode === "buried" && v.trump === null ? '<div class="reserve" aria-label="4 kapal\u0131 kart">' + backs(4, 2) + "</div>" : "";
@@ -930,7 +1042,7 @@ section a.gold{text-decoration:none}
       if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
-    if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
+    if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art2["masa" + i]}">${name}</button>`).join("") + "</div>";
     if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
   <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
@@ -942,22 +1054,28 @@ section a.gold{text-decoration:none}
       body = body.replace("Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu", "Rakip tak\u0131m ald\u0131\u011F\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan tak\u0131m");
     }
     if (key === "settings") {
-      const options = [
-        ["speed", "Bot h\u0131z\u0131", prefs2.fast ? "H\u0131zl\u0131" : "Normal"],
-        ["effects", "Koz efektleri", prefs2.fx ? "A\xE7\u0131k" : "Kapal\u0131"],
-        ["sound", "Ses", prefs2.sound ? "A\xE7\u0131k" : "Kapal\u0131"]
-      ].filter(([k]) => !s.players || k !== "speed").map(([k, t, x]) => ui(k, t + "<b>" + x + "</b>", "setting")).join("");
+      const online2 = !!s.players;
       const web = location.protocol.startsWith("http");
-      const modePicker = s.players ? "" : `<div class="settings-modes" role="group" aria-label="Oyun modu">
-      <div class="mode-heading">Oyun modu</div>
-      <div class="mode-grid">${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">
-        ${m.name}<small>${m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi"}</small></button>`).join("")}</div>
-    </div>`;
+      const options = [["sound", "Oyun sesi", prefs2.sound], ["effects", "Koz efektleri", prefs2.fx]];
+      if (!online2) options.push(["speed", "H\u0131zl\u0131 botlar", prefs2.fast]);
+      const preferences2 = options.map(([key2, text, on]) => `<button type="button" role="switch" aria-checked="${on}" data-ui="${key2}" class="setting">
+        ${icon(key2)}<span>${text}</span><i aria-hidden="true"></i></button>`).join("");
       const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
-      const create = !s.players && web ? '<a class="gold" href="' + roomUrl + '">Oda kur</a>' : "";
-      const action = s.players ? ui("leave", "Masadan ayr\u0131l", "secondary") : ui("reset", "Botlarla oyna", web ? "secondary" : "gold");
-      const note = s.players ? "" : '<div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 sona erer.</div>';
-      body = '<div class="settings">' + modePicker + options + '<div class="row">' + action + create + "</div>" + note + "</div>";
+      const create = web ? '<a class="gold" href="' + roomUrl + '">' + icon("group") + "Oda kur</a>" : "";
+      const remaining = online2 && controller(s) === 0 && el("seconds")?.textContent;
+      const turnNote = remaining ? `S\u0131ra sende \xB7 <b id="settings-seconds" role="timer">${remaining}</b> saniye kald\u0131` : "Ayarlar a\xE7\u0131kken ma\xE7 s\xFCresi i\u015Flemeye devam eder.";
+      const game = online2 ? `<div class="current-mode">${modeIcon(s.rules.id)}
+        <div><strong>${s.rules.name}</strong><small>${modeCount(s.rules)} \xB7 \xC7evrim i\xE7i</small></div></div>
+        <div class="mode-description">${turnNote}</div>
+        <div class="row">${ui("leave", icon("leave") + "Masadan ayr\u0131l", "secondary")}</div>` : `<div class="mode-grid" role="group" aria-label="Oyun modu">
+        ${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">${modeTile(m)}</button>`).join("")}
+      </div>
+      <div class="mode-description" aria-live="polite">${modeDescription[selectedMode2]}</div>
+      <div class="row">${ui("reset", icon("bot") + "Botlarla oyna", web ? "secondary" : "gold")}${create}</div>
+      <div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 biter.</div>`;
+      body = `<div class="settings${online2 ? " online" : ""}">
+      <div class="match-options"><h2>${online2 ? "Mevcut masa" : "Oyun modu"}</h2>${game}</div>
+      <div class="preferences"><h2>Tercihler</h2>${preferences2}</div></div>`;
     }
     if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
     if (key === "last") {
@@ -969,6 +1087,7 @@ section a.gold{text-decoration:none}
     }
     const layer = el("layer");
     layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
+    if (key === "settings") layer.querySelector("section").classList.add("settings-panel");
     layer.hidden = false;
     layer.querySelector("button")?.focus({ preventScroll: true });
   }
@@ -1144,7 +1263,7 @@ section a.gold{text-decoration:none}
       clearTimeout(timeout);
       finish();
     };
-    img.src = art["impact-" + i];
+    img.src = art2["impact-" + i];
     return { cells, ready: ready2 };
   }
   var frames = [];
@@ -1505,9 +1624,9 @@ section a.gold{text-decoration:none}
 
   // src/loading.mjs
   var ready = /* @__PURE__ */ new Map();
-  var hosted = art["Ates-A"].startsWith("./assets/");
+  var hosted = art2["Ates-A"].startsWith("./assets/");
   async function loadDeck(table) {
-    const ids = ["masa" + table, ...Object.keys(art).filter((id) => !id.startsWith("impact-") && !id.startsWith("masa"))];
+    const ids = ["masa" + table, ...Object.keys(art2).filter((id) => !id.startsWith("impact-") && !id.startsWith("masa"))];
     const loader = document.createElement("div");
     loader.id = "deck-loading";
     loader.innerHTML = star + '<h1>Batak</h1><div>D\xF6rt Element</div><progress max="' + ids.length + '" value="0"></progress><span role="status">Kartlar haz\u0131rlan\u0131yor\u2026</span>';
@@ -1517,7 +1636,7 @@ section a.gold{text-decoration:none}
     const load = async (id) => {
       if (!ready.has(id)) {
         const img = new Image();
-        img.src = art[id];
+        img.src = art2[id];
         await img.decode();
         ready.set(id, img);
       }
@@ -1847,13 +1966,13 @@ section a.gold{text-decoration:none}
   var host = !roomId;
   var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
   var home = url.pathname;
-  var soloButton = '<button type="button" id="solo" class="room-gold">Botlarla oyna</button>';
+  var soloButton = '<button type="button" id="solo" class="room-gold">' + icon("bot") + "Botlarla oyna</button>";
   function startSolo(mode) {
     location.search = "?mod=" + getMode(mode).id;
   }
   var avatar = (i) => {
     const [, id, x, y] = people[i];
-    return '<span class="room-avatar" style="background-image:url(' + art[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
+    return '<span class="room-avatar" style="background-image:url(' + art2[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
   };
   var randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   function loadPeer() {
@@ -1868,11 +1987,14 @@ section a.gold{text-decoration:none}
   function enterRoom(onGame) {
     const root = document.createElement("div");
     root.id = "room";
-    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art.masa2 + ")";
+    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art2.masa2 + ")";
     document.body.append(root);
     let rules = getMode(url.searchParams.get("mod"));
     const players = Array(rules.seats).fill(null), connections = /* @__PURE__ */ new Map(), tokens = /* @__PURE__ */ new Map();
     let pendingMove, draftTimer, draftNumber = 0;
+    let lobbyVersion = 0, lobbyRetry;
+    const awaitingLobby = /* @__PURE__ */ new Set();
+    const toHost = (m) => relay ? peer?.send(m) : send(channel, m);
     let peer, match, channel, me, invite, deadline, closed = false, playing = false, revision = 0;
     const get = (selector) => root.querySelector(selector);
     const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
@@ -1885,6 +2007,7 @@ section a.gold{text-decoration:none}
     }
     function stop() {
       closed = true;
+      clearTimeout(lobbyRetry);
       clearTimeout(pendingMove);
       clearTimeout(draftTimer);
       clearTimeout(deadline);
@@ -1914,14 +2037,14 @@ section a.gold{text-decoration:none}
       connections.get(2).setSeat(2);
       broadcastLobby();
     }
-    const lobbyData = () => ({ kind: "lobby", mode: rules.id, players: [...players] });
+    const lobbyData = () => ({ kind: "lobby", version: lobbyVersion, mode: rules.id, players: [...players] });
     function lobby() {
       const count = players.filter(Boolean).length;
       const teams = rules.id === "teams";
       const team = (i) => teams ? '<em class="team-' + i % 2 + '">' + (i % 2 ? "B" : "A") + " Tak\u0131m\u0131</em>" : "";
       const partner2 = (i) => host && teams && players[i] && i % 2 ? '<button class="pair" data-partner="' + i + '">E\u015F se\xE7</button>' : "";
       const chairs = players.map((p, i) => '<div class="room-chair">' + team(i) + (p ? avatar(p.avatar) : '<span class="room-empty">+</span>') + "<b>" + (p ? p.name : "Bo\u015F") + "</b><small>" + (i === 0 ? "Kurucu" : p ? "Haz\u0131r" : "Bot kat\u0131l\u0131r") + "</small>" + partner2(i) + "</div>").join("");
-      show(rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") + (count === 1 ? "<p>Tek ba\u015F\u0131na ba\u015Flarsan davet kapan\u0131r.</p>" + soloButton : "") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
+      show(modeIcon(rules.id) + rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") + (count === 1 ? "<p>Tek ba\u015F\u0131na ba\u015Flarsan davet kapan\u0131r.</p>" + soloButton : "") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
       if (!host) return;
       root.querySelectorAll("[data-partner]").forEach((b) => b.onclick = () => pairWith(+b.dataset.partner));
       const input = get("#invite");
@@ -1942,6 +2065,8 @@ section a.gold{text-decoration:none}
       get("#start").disabled = count < 2;
       get("#start").onclick = () => {
         if (match || players.filter(Boolean).length < 2) return;
+        clearTimeout(lobbyRetry);
+        awaitingLobby.clear();
         match = createMatch(players, publish, rules.id);
         match.start();
       };
@@ -1953,6 +2078,11 @@ section a.gold{text-decoration:none}
       if (m.kind === "lobby" && !playing) {
         const mode = getMode(m.mode);
         if (!Array.isArray(m.players) || m.players.length !== mode.seats) return;
+        if (Number.isSafeInteger(m.version)) {
+          toHost({ kind: "lobbyAck", version: m.version });
+          if (m.version <= lobbyVersion) return;
+          lobbyVersion = m.version;
+        }
         rules = mode;
         players.length = rules.seats;
         clearTimeout(deadline);
@@ -1971,17 +2101,22 @@ section a.gold{text-decoration:none}
         playing = true;
         root.hidden = true;
         onGame(s, host, fresh, m.remaining);
-        if (!host) {
-          const receipt = { kind: "ack", revision };
-          if (relay) peer?.send(receipt);
-          else send(channel, receipt);
-        }
+        if (!host) toHost({ kind: "ack", revision });
       }
     }
     function broadcastLobby() {
+      clearTimeout(lobbyRetry);
+      lobbyVersion++;
       const m = lobbyData();
       lobby();
-      connections.forEach((c) => send(c, m));
+      awaitingLobby.clear();
+      connections.forEach((c) => awaitingLobby.add(c));
+      function deliver(retries) {
+        if (closed || match || !awaitingLobby.size || m.version !== lobbyVersion) return;
+        awaitingLobby.forEach((c) => send(c, m));
+        if (retries) lobbyRetry = setTimeout(() => deliver(retries - 1), 1800);
+      }
+      deliver(5);
     }
     function accept(c) {
       let seat2 = -1;
@@ -2007,15 +2142,17 @@ section a.gold{text-decoration:none}
       c.on("data", (m) => {
         if (closed || !m) return;
         if (seat2 > 0) {
-          if (connections.get(seat2) === c && m.kind === "join") {
+          if (connections.get(seat2) !== c) return;
+          if (m.kind === "lobbyAck" && m.version === lobbyVersion) awaitingLobby.delete(c);
+          if (m.kind === "join") {
             if (match) match.sync();
             else send(c, lobbyData());
           }
-          if (connections.get(seat2) === c && m.kind === "ack") match?.ack(seat2, m.revision);
-          if (connections.get(seat2) === c && m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
+          if (m.kind === "ack") match?.ack(seat2, m.revision);
+          if (m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
             send(c, { kind: "saved", revision: m.revision, number: m.number });
           }
-          if (connections.get(seat2) === c && m.kind === "move") match?.move(seat2, m.revision, m.action);
+          if (m.kind === "move") match?.move(seat2, m.revision, m.action);
           return;
         }
         const p = profile(m.profile);
@@ -2122,10 +2259,10 @@ section a.gold{text-decoration:none}
     } catch {
     }
     let chosen = saved?.avatar ?? (host ? 0 : 1);
-    const picker = '<fieldset class="mode-options"><legend>Oyun modu</legend>' + Object.values(modes).map((m) => '<input type="radio" name="mode" id="mode-' + m.id + '" value="' + m.id + '" ' + (rules === m ? "checked" : "") + '><label for="mode-' + m.id + '">' + m.name + "<small>" + (m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi") + "</small></label>").join("") + "</fieldset>";
+    const picker = '<fieldset class="mode-options"><legend>Oyun modu</legend>' + Object.values(modes).map((m) => '<input type="radio" name="mode" id="mode-' + m.id + '" value="' + m.id + '" ' + (rules === m ? "checked" : "") + '><label for="mode-' + m.id + '">' + modeTile(m) + "</label>").join("") + "</fieldset>";
     show(
-      host ? "Arkada\u015Flar\u0131nla oyna" : rules.name + " Batak",
-      '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host ? picker + soloButton : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.id === "teams" ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", host ? "\xD6zel masa kur" : "Oyuna kat\u0131l") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
+      host ? "Oda kur" : modeIcon(rules.id) + rules.name + " Batak",
+      '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host ? picker : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.id === "teams" ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", icon("group") + (host ? "\xD6zel masa kur" : "Oyuna kat\u0131l")) + (host ? soloButton : "") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
     );
     const select = (i) => {
       chosen = i;
@@ -2166,8 +2303,7 @@ section a.gold{text-decoration:none}
       const message = { kind: "draft", revision, number: ++draftNumber, value: { picked: [...value.picked], discard: [...value.discard] } };
       const save2 = () => {
         if (closed || message.revision !== revision || message.number !== draftNumber) return;
-        if (relay) peer.send(message);
-        else send(channel, message);
+        toHost(message);
         draftTimer = setTimeout(save2, 1200);
       };
       save2();
@@ -2179,8 +2315,7 @@ section a.gold{text-decoration:none}
         const message = { kind: "move", action, revision };
         const submit = () => {
           if (closed || revision !== message.revision) return;
-          if (relay) peer.send(message);
-          else send(channel, message);
+          toHost(message);
           pendingMove = setTimeout(submit, 1800);
         };
         submit();
@@ -2245,7 +2380,7 @@ section a.gold{text-decoration:none}
       gather.clear();
       if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
       impact.stop();
-      if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0) {
+      if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0 || panel === "settings" && controller(state) === 0) {
         panel = null;
         el("layer").hidden = true;
         for (const child of el("board").children) child.inert = false;
@@ -2400,7 +2535,8 @@ section a.gold{text-decoration:none}
       save();
       effects(prefs.fx ? state.trump : null);
       tone(495, prefs.sound);
-      openPanel("settings");
+      button.setAttribute("aria-checked", String(prefs[key]));
+      button.focus({ preventScroll: true });
       return;
     }
     if (ui2) {
