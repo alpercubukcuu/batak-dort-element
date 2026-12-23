@@ -65,8 +65,6 @@ h1{font:500 55px/1.16 var(--serif);letter-spacing:-1.6px;margin:11px 0 26px;colo
 #layer:not([hidden]){display:grid;place-items:center;pointer-events:auto;z-index:60;background:#0907129e;backdrop-filter:blur(7px)}
 section{max-height:860px;overflow:auto;position:relative;padding:45px 62px;text-align:center;background:radial-gradient(ellipse at top,#302437,#151220 70%);border-radius:19px;border:1px solid #d8b477;box-shadow:inset 0 0 0 6px #17101e,inset 0 0 0 7px #a481515c,0 20px 60px #0009;min-width:595px}
 .close{position:absolute;top:22px;right:22px;width:43px;height:43px}section h1{font-size:45px;margin:5px 25px 29px}section p{font-size:21px;color:#f2dfc7;line-height:1.5}section>button.gold{margin:21px auto 0}
-.venue{font-size:22px;background:#100e18;border:2px solid #836b53;border-radius:11px;padding:7px 7px 15px}.venue.chosen{color:var(--gold);border-color:var(--gold)}
-.venue img{width:308px;display:block;border-radius:6px;margin-bottom:15px}
 .guide{width:670px;text-align:left}.guide b{color:#ffce80}table{border-collapse:collapse;width:100%;margin:26px 0;font-size:22px}th,td{text-align:right;border-bottom:1px solid #ebcd932b;padding:13px 15px}td:first-child,th:first-child{text-align:left}th{color:#dac19c;font-size:18px}.you{background:#ffd4731b;color:#ffdd91}
 .old{width:140px;font-size:20px}.old img{border-radius:6px;margin:16px 0}.old.win img{box-shadow:0 0 0 3px #ffd47e,0 0 26px #ffca6888}.old.win{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -162,8 +160,6 @@ button{-webkit-tap-highlight-color:transparent}
 .vertical th,.vertical .old{font-size:25px}
 .vertical .guide{width:100%}
 .vertical .setting{min-height:94px}
-.vertical .venue{font-size:27px}
-.vertical .venue img{width:207px}
 .vertical .old{width:148px}
 .vertical .old img{height:auto}
 @media (pointer:coarse){
@@ -352,7 +348,7 @@ section a.gold{text-decoration:none}
 .solo-mode small,.current-mode small,.mode-options small{display:block;font-size:25px;line-height:1.3;color:#d7cdda;margin-top:3px;font-weight:500;white-space:nowrap}
 .mode-options input:checked+label,.solo-mode[aria-pressed=true]{background:linear-gradient(150deg,#543a30,#32222b);border-color:#ffce7f;box-shadow:inset 0 0 18px #ffbd4b0e;color:#ffda94}
 .mode-options input:checked+label small,.solo-mode[aria-pressed=true] small{color:#ffdfaa}
-.mode-options input:checked+label:after,.solo-mode[aria-pressed=true]:after{position:absolute;content:'';right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#ffda94 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 5 5 9-10' fill='none' stroke='%23281a28' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
+.mode-options input:checked+label:after,.solo-mode[aria-pressed=true]:after,.appearance-panel [aria-pressed=true]:after{position:absolute;content:'';right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#ffda94 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 5 5 9-10' fill='none' stroke='%23281a28' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
 .room-card .mode-options label{padding:11px 1px;border-radius:12px;font-size:clamp(14px,4vw,17px);gap:3px}
 .mode-options .mode-icon{width:clamp(48px,14vw,68px)}
 .mode-options small{font-size:14px;margin-top:0}
@@ -462,6 +458,33 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
 .vertical[data-style=standard] .element .sign{width:78px;height:78px}
 [data-style=standard]:is([data-trump="1"],[data-trump="2"]) :is(#magic,#impact){filter:grayscale(1)}
 [data-style=standard]:is([data-trump="0"],[data-trump="3"]) :is(#magic,#impact){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(310deg)}
+
+/* Match appearance, shared with the personal preferences panel. */
+section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px}
+.appearance-panel h3{font-size:29px;line-height:1.2;color:var(--gold);margin:0 0 17px}
+.venue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.venue{position:relative;padding:7px;background:#272135;border:2px solid #584a62;border-radius:16px;overflow:hidden}
+.venue img{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;border-radius:10px}
+.venue span{display:grid;place-items:center;min-height:56px;font-size:25px;font-weight:650;line-height:1.15;padding-top:5px}
+.venue[aria-pressed=true]{color:var(--gold);background:#432f29;border-color:#ffce7f}
+.appearance-panel [aria-pressed=true]:after{box-shadow:0 1px 8px #14071499}
+.appearance-panel .deck-picker{display:block;margin-top:25px;padding-top:22px}
+.appearance-panel .deck-picker>div{gap:16px}
+.appearance-panel .deck-picker button{position:relative;flex-direction:row;gap:26px;font-size:30px;padding:21px 10px}
+.appearance-panel .deck-picker button span{transform:scale(1.24)}
+.appearance-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:28px;color:#e1d2d3;font-size:24px}
+.appearance-footer .return-game{height:76px;min-width:290px;font-size:28px;gap:14px;border-radius:13px}
+.appearance-footer .icon{width:30px;height:30px}
+.vertical section.appearance-panel{width:742px}
+.vertical .appearance-panel h3{font-size:33px}
+.vertical .appearance-panel .venue-grid{gap:12px}
+.vertical .appearance-panel .venue span{min-height:85px;font-size:29px;text-wrap:balance}
+.vertical .appearance-panel .venue img{aspect-ratio:1.32}
+.vertical .appearance-panel .deck-picker{margin-top:32px;padding-top:31px}
+.vertical .appearance-panel .deck-picker button{font-size:32px;gap:15px;padding:29px 8px}
+.vertical .appearance-panel .deck-picker button span{transform:scale(1.12)}
+.vertical .appearance-footer{flex-direction:column;gap:20px;font-size:28px;text-align:center;margin-top:32px}
+.vertical .appearance-footer .return-game{width:100%;height:98px;font-size:34px}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -1063,6 +1086,9 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       if (i === origin?.seat) releaseCard(node, origin);
     }
   }
+  function showVenue(index) {
+    el("land").style.backgroundImage = 'url("' + art2["masa" + index] + '")';
+  }
   function render(s, prefs2, pick2, exchange2 = { picked: [], discard: [] }) {
     pack = getDeck(prefs2.deck);
     const { picked, discard: selection } = exchange2;
@@ -1081,10 +1107,10 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     board.dataset.open = v.open > 0 && v.exposed.length ? String(v.open) : "";
     board.classList.toggle("connected", !!s.players);
     board.style.setProperty("--tone", pack.suits[v.trump]?.color || "#ffdb91");
-    el("land").style.backgroundImage = 'url("' + art2["masa" + prefs2.table] + '")';
+    showVenue(prefs2.table);
     el("hud").innerHTML = `<div class="brand">${modeIcon(s.rules.id)}<div><b>${v.mode === "classic" ? "Batak" : s.rules.name}</b><small>${roundLabel(s)}</small></div></div>
    ${s.players ? '<span class="live-count">\u25CF ' + s.players.filter(Boolean).length + " / " + v.counts.length + "</span>" : ""}
-   <nav>${nav("tables", "Masa de\u011Fi\u015Ftir")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
+   <nav>${nav("tables", "Masa ve kartlar")}${nav("scores", "Puan tablosu")}${nav("help", "Nas\u0131l oynan\u0131r?")}${nav("settings", "Ayarlar")}</nav>`;
     const reserve = v.mode === "buried" && v.trump === null ? '<div class="reserve" aria-label="4 kapal\u0131 kart">' + backs(4, 2) + "</div>" : "";
     el("players").innerHTML = reserve + v.counts.map((n, i) => i ? (i === v.open ? "" : backs(n, i)) + seat(v, i) : "").join("") + openHand(v, legal);
     const rack = el("hand");
@@ -1120,9 +1146,21 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const rows = scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score).map(({ score, i }) => `<tr class="${i === 0 ? "you" : ""}"><td>${who(i)} ${owner === i ? icon("crown") : ""}</td><td>${taken[i]}</td>${result ? "<td>" + signed(s.delta[i]) + "</td>" : ""}<td>${score}</td></tr>`).join("");
     return "<table><thead><tr><th>" + (teams ? "Tak\u0131m" : "Oyuncu") + "</th><th>El</th>" + (result ? "<th>Bu tur</th>" : "") + "<th>Toplam</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
+  function deckPicker() {
+    const deckOptions = decks.map((d) => {
+      const sample = [card(1, 13), card(0, 14)].map((c) => `<img src="${d.image(c)}" draggable="false" alt="">`).join("");
+      return `<button type="button" data-deck="${d.id}" aria-pressed="${d.id === pack.id}"><span aria-hidden="true">${sample}</span>${d.title}</button>`;
+    }).join("");
+    return `<div class="deck-picker" role="group" aria-label="Kart destesi">
+    <h3>Kart destesi</h3><div>${deckOptions}</div><small role="status"></small></div>`;
+  }
+  function turnNote(s) {
+    const remaining = controller(s) === 0 && el("seconds")?.textContent;
+    return remaining ? `S\u0131ra sende \xB7 <b id="settings-seconds" role="timer">${remaining}</b> saniye kald\u0131` : "\xC7evrim i\xE7i ma\xE7ta s\xFCre i\u015Flemeye devam eder.";
+  }
   function modal(key, s, prefs2, selectedMode2 = s.rules.id) {
     const result = key === "result";
-    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", result: resultTitle(s) }[key];
+    const title = { scores: "Puan tablosu", tables: "Masa ve kartlar", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", result: resultTitle(s) }[key];
     let body = "";
     if (result || key === "scores") {
       body = label(roundLabel(s)) + standings(s, result);
@@ -1131,7 +1169,14 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
-    if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art2["masa" + i]}">${name}</button>`).join("") + "</div>";
+    if (key === "tables") {
+      const choices2 = venues.map((name, i) => `<button data-table="${i}" class="venue" aria-pressed="${prefs2.table === i}"><img draggable="false" alt="" src="${art2["masa" + i]}"><span>${name}</span></button>`).join("");
+      body = `<div class="venue-picker" role="group" aria-label="Masa g\xF6r\xFCn\xFCm\xFC">
+      <h3>Masa g\xF6r\xFCn\xFCm\xFC</h3><div class="venue-grid">${choices2}</div></div>
+      ${deckPicker()}
+      <div class="appearance-footer"><div>${s.players ? turnNote(s) : "Se\xE7imlerin otomatik kaydedilir."}</div>
+        ${ui("close", "Oyuna d\xF6n" + icon("right"), "gold return-game")}</div>`;
+    }
     if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
   <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan kozu se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer t\xFCrleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
@@ -1141,7 +1186,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   <p><b>Ma\xE7</b> Her turda ${s.size} el oynan\u0131r. ${s.rules.rounds} turun sonunda en y\xFCksek toplam puan kazan\u0131r. E\u015Fitlikte liderler birincili\u011Fi payla\u015F\u0131r.</p></div>`;
     if (key === "help") {
       const pairs = decks[0].suits.map((e, i) => e.name + " = " + decks[1].suits[i].name).join(" \xB7 ");
-      body = body.replace("</div>", `<p><b>Kart destesi</b> Ayarlar\u2019dan yaln\u0131zca kendi kart g\xF6r\xFCn\xFCm\xFCn\xFC de\u011Fi\u015Ftirebilirsin. Ayn\u0131 masada iki deste de kullan\u0131labilir.</p><p>${pairs}</p></div>`);
+      body = body.replace("</div>", `<p><b>Kart destesi</b> Masa ve kartlar men\xFCs\xFCnden veya Ayarlar\u2019dan desteni de\u011Fi\u015Ftirebilirsin. Ayn\u0131 masada iki deste de kullan\u0131labilir.</p><p>${pairs}</p></div>`);
     }
     if (key === "help" && s.rules.id === "teams") {
       body = body.replace("Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu", "Rakip tak\u0131m ald\u0131\u011F\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan tak\u0131m");
@@ -1153,19 +1198,11 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       if (!online2) options.push(["speed", "H\u0131zl\u0131 botlar", prefs2.fast]);
       const preferences2 = options.map(([key2, text, on]) => `<button type="button" role="switch" aria-checked="${on}" data-ui="${key2}" class="setting">
         ${icon(key2)}<span>${text}</span><i aria-hidden="true"></i></button>`).join("");
-      const deckOptions = decks.map((d) => {
-        const sample = [card(1, 13), card(0, 14)].map((c) => `<img src="${d.image(c)}" draggable="false" alt="">`).join("");
-        return `<button type="button" data-deck="${d.id}" aria-pressed="${d.id === pack.id}"><span aria-hidden="true">${sample}</span>${d.title}</button>`;
-      }).join("");
-      const deckPicker = `<div class="deck-picker" role="group" aria-label="Kart destesi">
-      <h3>Kart destesi</h3><div>${deckOptions}</div><small role="status"></small></div>`;
       const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
       const create = web ? '<a class="gold" href="' + roomUrl + '">' + icon("group") + "Oda kur</a>" : "";
-      const remaining = online2 && controller(s) === 0 && el("seconds")?.textContent;
-      const turnNote = remaining ? `S\u0131ra sende \xB7 <b id="settings-seconds" role="timer">${remaining}</b> saniye kald\u0131` : "Ayarlar a\xE7\u0131kken ma\xE7 s\xFCresi i\u015Flemeye devam eder.";
       const game = online2 ? `<div class="current-mode">${modeIcon(s.rules.id)}
         <div><strong>${s.rules.name}</strong><small>${modeCount(s.rules)} \xB7 \xC7evrim i\xE7i</small></div></div>
-        <div class="mode-description">${turnNote}</div>
+        <div class="mode-description">${turnNote(s)}</div>
         <div class="row">${ui("leave", icon("leave") + "Masadan ayr\u0131l", "secondary")}</div>` : `<div class="mode-grid" role="group" aria-label="Oyun modu">
         ${Object.values(modes).map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="${m.id === selectedMode2}" class="solo-mode">${modeTile(m)}</button>`).join("")}
       </div>
@@ -1174,7 +1211,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       <div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 biter.</div>`;
       body = `<div class="settings${online2 ? " online" : ""}">
       <div class="match-options"><h2>${online2 ? "Mevcut masa" : "Oyun modu"}</h2>${game}</div>
-      <div class="preferences"><h2>Tercihler</h2>${preferences2}${deckPicker}</div></div>`;
+      <div class="preferences"><h2>Tercihler</h2>${preferences2}${deckPicker()}</div></div>`;
     }
     if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
     if (key === "last") {
@@ -1186,7 +1223,8 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     }
     const layer = el("layer");
     layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
-    if (key === "settings") layer.querySelector("section").classList.add("settings-panel");
+    if (key === "settings" || key === "tables") layer.querySelector("section").classList.add("settings-panel");
+    if (key === "tables") layer.querySelector("section").classList.add("appearance-panel");
     layer.hidden = false;
     layer.querySelector("button")?.focus({ preventScroll: true });
   }
@@ -2485,6 +2523,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       if (!online) advance(timeoutMove(viewFor(state, state.turn), actions(state), exchange));
     }
   });
+  var hasDeckPicker = () => panel === "settings" || panel === "tables";
   function receiveTable(next2, host2, fresh, remaining) {
     if (fresh) {
       exchange = next2.exchange ?? newExchange();
@@ -2492,7 +2531,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       gather.clear();
       if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
       impact.stop();
-      if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0 || panel === "settings" && controller(state) === 0) {
+      if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0 || hasDeckPicker() && controller(state) === 0) {
         panel = null;
         el("layer").hidden = true;
         for (const child of el("board").children) child.inert = false;
@@ -2637,7 +2676,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     prefs.deck = id;
     save();
     render(state, prefs, pick, exchange);
-    if (panel === "settings") {
+    if (hasDeckPicker()) {
       const current = el("layer").querySelector(".deck-picker");
       current.querySelector("[role=status]").textContent = "";
       for (const b of current.querySelectorAll("[data-deck]")) b.setAttribute("aria-pressed", String(b.dataset.deck === id));
@@ -2652,7 +2691,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const button = e.target.closest("button");
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
     const { ui: ui2, bid, trump: trump2, card: card2, table, mode, take, undo } = button.dataset;
-    if (button.dataset.deck && panel === "settings") {
+    if (button.dataset.deck && hasDeckPicker()) {
       selectDeck(button);
       return;
     }
@@ -2662,10 +2701,11 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       el("layer").querySelector("[aria-pressed=true]").focus({ preventScroll: true });
       return;
     }
-    if (table !== void 0) {
+    if (table !== void 0 && panel === "tables") {
       prefs.table = Number(table);
       save();
-      openPanel(null);
+      showVenue(prefs.table);
+      for (const b of el("layer").querySelectorAll("[data-table]")) b.setAttribute("aria-pressed", String(b === button));
       return;
     }
     if (ui2 in preferences) {
