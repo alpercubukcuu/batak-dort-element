@@ -485,6 +485,18 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
 .vertical .appearance-panel .deck-picker button span{transform:scale(1.12)}
 .vertical .appearance-footer{flex-direction:column;gap:20px;font-size:28px;text-align:center;margin-top:32px}
 .vertical .appearance-footer .return-game{width:100%;height:98px;font-size:34px}
+
+/* Connection details stay inside the existing seat counter. */
+.live-count:not([data-info=""])[data-info]{padding:5px 13px;min-width:124px;text-align:center;line-height:1.12}
+.live-count:not([data-info=""])[data-info]::after{content:attr(data-info);display:block;font-size:17px;font-weight:600;margin-top:2px}
+.live-count:is([data-link=slow],[data-link=reconnecting]){background:#2d2119ed;border-color:#f0be68;color:#ffdd9f}
+.live-count[data-link=offline]{background:#371820ed;border-color:#ff9889;color:#ffc5b9}
+.vertical .live-count[data-info]::after{font-size:19px}
+#board button.sending{z-index:32}
+#hand .face.sending .card,.open-hand button.sending img{box-shadow:0 0 0 5px #ffe2a1,0 0 22px #f5b741ab}
+#hand .face.sending .card{transform:translateY(-42px)}
+.vertical #hand .face.sending .card{transform:translateY(-24px)}
+#action[aria-busy=true] button{opacity:.72;cursor:progress}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -1285,8 +1297,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       duration: reduced ? 150 : fast ? 540 : 890
     };
   }
-  function collectionDelay(cut) {
-    const { hold, duration } = collectionTime(false, impactTime(cut).total, false);
+  function collectionDelay(cut, showCuts = true) {
+    const { hold, duration } = collectionTime(false, impactTime(showCuts ? cut : null).total, false);
     return hold + duration + 130;
   }
   function botDelay(phase, { online: online2 = false, fast = false } = {}) {
@@ -1681,13 +1693,18 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   // src/effects.mjs
   var tones = ["#ff3a05", "#207ffe", "#932eed", "#ffa409"];
   function createEffects(canvas) {
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    if (mobile) {
+      canvas.width = 960;
+      canvas.height = 540;
+    }
     const c = canvas.getContext("2d");
     c.scale(canvas.width / 1600, canvas.height / 900);
-    const motes = Array.from({ length: 95 }, (_, i) => ({ x: Math.random(), y: Math.random(), k: Math.random(), side: i % 2 }));
+    const motes = Array.from({ length: mobile ? 48 : 95 }, (_, i) => ({ x: Math.random(), y: Math.random(), k: Math.random(), side: i % 2 }));
     let mode, frame, last = -100;
     function draw(now) {
       frame = requestAnimationFrame(draw);
-      if (now - last < 40) return;
+      if (now - last < (mobile ? 50 : 40)) return;
       last = now;
       const t = now / 1e3;
       c.clearRect(0, 0, 1600, 900);
@@ -1714,13 +1731,17 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       }
       c.restore();
     }
+    function resume() {
+      cancelAnimationFrame(frame);
+      if (!document.hidden && Number.isInteger(mode)) frame = requestAnimationFrame(draw);
+    }
+    document.addEventListener("visibilitychange", resume);
     return (suit) => {
       if (mode === suit) return;
       prepareImpact(suit);
-      cancelAnimationFrame(frame);
       mode = suit;
       c.clearRect(0, 0, 1600, 900);
-      if (Number.isInteger(suit)) frame = requestAnimationFrame(draw);
+      resume();
     };
   }
   function createSound() {
@@ -1842,6 +1863,111 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       status.textContent = "Kartlar haz\u0131rlan\u0131yor\u2026";
     }
     loader.remove();
+  }
+
+  // src/connection-ui.mjs
+  function createConnectionUI(board, requestSync) {
+    let link = {}, pending = null, timer, late = false;
+    const labels = { slow: "Yava\u015F", offline: "\xC7evrimd\u0131\u015F\u0131", reconnecting: "Ba\u011Flan\u0131yor" };
+    function badge() {
+      const count = board.querySelector(".live-count");
+      if (!count) return;
+      const { state: state2, rtt } = link;
+      const info = labels[state2] || (rtt ? rtt + " ms" : "");
+      count.dataset.link = state2 || "";
+      count.dataset.info = info;
+      count.title = [labels[state2] || "Ba\u011Fl\u0131", rtt ? "Gidi\u015F d\xF6n\xFC\u015F s\xFCresi " + rtt + " ms" : ""].filter(Boolean).join(" \xB7 ");
+      count.setAttribute("aria-label", count.textContent + " oyuncu \xB7 " + count.title);
+    }
+    function paint() {
+      badge();
+      if (!pending) return;
+      const prompt2 = board.querySelector("#me .prompt");
+      if (prompt2) {
+        prompt2.dataset.original ??= prompt2.textContent;
+        prompt2.textContent = late ? "Masa g\xFCncelleniyor\u2026" : "Hamle g\xF6nderiliyor\u2026";
+      }
+      if (pending.type === "play") {
+        const card2 = board.querySelector('button[data-card="' + pending.value + '"]');
+        card2?.classList.add("sending");
+      }
+      board.querySelector("#action")?.setAttribute("aria-busy", "true");
+    }
+    function clear() {
+      clearTimeout(timer);
+      pending = null;
+      late = false;
+      board.querySelector(".sending")?.classList.remove("sending");
+      board.querySelector("#action")?.removeAttribute("aria-busy");
+      const prompt2 = board.querySelector("#me .prompt[data-original]");
+      if (prompt2) {
+        prompt2.textContent = prompt2.dataset.original;
+        delete prompt2.dataset.original;
+      }
+    }
+    return {
+      status(value) {
+        link = value;
+        badge();
+      },
+      paint,
+      clear,
+      get busy() {
+        return !!pending;
+      },
+      wait(move) {
+        if (pending) return;
+        pending = move;
+        paint();
+        timer = setTimeout(() => {
+          late = true;
+          paint();
+          requestSync();
+        }, 1500);
+      }
+    };
+  }
+
+  // src/snapshots.mjs
+  function createStream() {
+    let serial = 0, last, confirmed = false;
+    function encode({ data, ...header }) {
+      const frame = ++serial;
+      const prev = last;
+      const incremental = confirmed && prev && header.revision === prev.revision + 1 && data.round === prev.data.round && data.mode === prev.data.mode;
+      last = { frame, revision: header.revision, data: { ...data, hand: data.hand?.slice(), exposed: data.exposed?.slice() } };
+      confirmed = false;
+      if (!incremental) return { ...header, frame, data };
+      const patch = {};
+      for (const [key, value] of Object.entries(data)) {
+        if (key === "history") continue;
+        const old = prev.data[key];
+        if (value === old) continue;
+        if (value && typeof value === "object" && JSON.stringify(value) === JSON.stringify(old)) continue;
+        patch[key] = value;
+      }
+      if (prev.data.exchange && !data.exchange) patch.exchange = null;
+      const added = data.history.slice(prev.data.history.length);
+      return { ...header, frame, base: prev.frame, patch, ...added.length ? { added } : {} };
+    }
+    return {
+      encode,
+      ack(frame) {
+        if (last && frame === last.frame) confirmed = true;
+      },
+      reset() {
+        last = null;
+        confirmed = false;
+      }
+    };
+  }
+  function expandFrame(previous, message) {
+    if (message.data) return message;
+    if (!previous || !message.patch || previous.frame !== message.base || message.revision !== previous.revision + 1) return null;
+    const data = { ...previous.data, ...message.patch };
+    if (message.added) data.history = previous.data.history.concat(message.added);
+    if (data.exchange === null) delete data.exchange;
+    return { frame: message.frame, revision: message.revision, data };
   }
 
   // src/outbox.mjs
@@ -2067,7 +2193,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("/", "_").replaceAll("+", "-").replaceAll("=", "");
   var raw = (value) => Uint8Array.from(atob(value.replaceAll("_", "/").replaceAll("-", "+")), (c) => c.charCodeAt(0));
   var curve = { name: "ECDH", namedCurve: "P-256" };
-  async function relayRoom({ id, onReady, onGuest, onMessage, onClose, hello }) {
+  async function relayRoom({ id, onReady, onGuest, onMessage, onClose = () => {
+  }, hello, onStatus = () => {
+  }, onResume = () => {
+  } }) {
     const host2 = !id;
     const pair = await subtle.generateKey(curve, false, ["deriveKey"]);
     const pub = b64(await subtle.exportKey("raw", pair.publicKey));
@@ -2077,13 +2206,34 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const clients = /* @__PURE__ */ new Map();
     const client = window.mqtt.connect("wss://broker.emqx.io:8084/mqtt", { clean: true, reconnectPeriod: 1500, connectTimeout: 7e3, keepalive: 12, resubscribe: false, queueQoSZero: false });
     let running = true, joined = false, started = false, lastAttempt = 0;
+    let sent = 0, subscribed = false, subscriptionRetry, previousStatus = "", lastError = -Infinity;
+    function report(state2, rtt) {
+      if (!running) return;
+      const key = state2 + "-" + rtt;
+      if (key === previousStatus) return;
+      previousStatus = key;
+      onStatus({ state: state2, rtt });
+    }
+    function problem(code) {
+      if (!running || Date.now() - lastError < 5e3) return;
+      lastError = Date.now();
+      console.warn("[Batak] Ba\u011Flant\u0131", code);
+    }
+    function health() {
+      if (!subscribed || !client.connected) return;
+      if (!host2 && !joined) return report("reconnecting");
+      const active = [...clients.values()].filter((c) => c.established);
+      const rtt = Math.max(0, ...active.map((c) => c.rtt || 0));
+      const stale = active.some((c) => Date.now() - c.at > 1e4);
+      report(stale || rtt > 650 ? "slow" : "online", rtt || void 0);
+    }
     function link(user) {
       const remote = host2 ? user : invite.split(".")[0];
       const key = subtle.importKey("raw", raw(remote), curve, false, []).then((publicKey) => subtle.deriveKey({ name: "ECDH", public: publicKey }, pair.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
       const route = (dir) => room2 + "/" + dir + "/" + user;
       const config = (iv, dir) => ({ name: "AES-GCM", iv, additionalData: enc.encode(invite + route(dir)) });
       const events = {};
-      let sent = 0, seen = 0, out2 = Promise.resolve(), input = Promise.resolve();
+      let seen = 0, out2 = Promise.resolve(), input = Promise.resolve();
       const c = {
         open: true,
         at: Date.now(),
@@ -2092,7 +2242,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         },
         send(m) {
           out2 = out2.then(async () => {
-            if (!client.connected || !running) return;
+            if (!client.connected || !running || !c.open) return;
             const iv = crypto.getRandomValues(new Uint8Array(12));
             const body = enc.encode(JSON.stringify([++sent, m]));
             const data = await subtle.encrypt(config(iv, host2 ? "down" : "up"), await key, body);
@@ -2100,8 +2250,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
             packet.set(iv);
             packet.set(new Uint8Array(data), 12);
             client.publish(route(host2 ? "down" : "up"), packet, { qos: 1, retain: false });
-          }).catch(() => {
-          });
+          }).catch(() => problem("send"));
         },
         close() {
           if (!c.open) return;
@@ -2120,22 +2269,29 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
               onGuest(c);
             }
             seen = seq;
+            c.established = true;
             if (m.kind === "bye") {
               c.close();
               if (!host2) onClose();
               return;
             }
             if (m.kind === "ping") {
-              c.send({ kind: "pong" });
+              c.send({ kind: "pong", stamp: m.stamp });
               return;
             }
-            if (m.kind === "pong") return;
+            if (m.kind === "pong") {
+              if (m.stamp === c.probe && Number.isFinite(m.stamp)) c.rtt = Math.max(1, Math.round(performance.now() - c.probe));
+              health();
+              return;
+            }
             if (host2) events.data?.(m);
             else {
-              joined = true;
               onMessage(m);
+              joined = true;
             }
+            health();
           }).catch(() => {
+            problem("receive");
             if (!seen) c.close();
           });
         }
@@ -2146,21 +2302,47 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     const server = host2 ? null : link(pub);
     const join = () => {
       lastAttempt = Date.now();
+      joined = false;
+      report("reconnecting");
       server.send(hello);
     };
-    client.on("error", () => {
-    });
-    client.on("connect", () => {
+    function ping(c) {
+      c.probe = performance.now();
+      c.send({ kind: "ping", stamp: c.probe });
+    }
+    function offline() {
+      subscribed = false;
+      clearTimeout(subscriptionRetry);
+      report("offline");
+    }
+    function subscribe() {
+      if (!running || !client.connected) return;
+      clearTimeout(subscriptionRetry);
       client.subscribe(room2 + (host2 ? "/up/+" : "/down/" + pub), { qos: 1 }, (err, grants) => {
-        if (err || !running || grants?.[0]?.qos === 128) return;
+        if (!running || !client.connected) return;
+        if (err || grants?.[0]?.qos === 128) {
+          problem("subscribe");
+          report("reconnecting");
+          subscriptionRetry = setTimeout(subscribe, 2500);
+          return;
+        }
+        subscribed = true;
         if (!started) {
           started = true;
           onReady(invite);
-        }
+        } else if (host2) onResume();
         if (!host2) join();
-        else for (const c of clients.values()) c.send({ kind: "ping" });
+        else {
+          health();
+          for (const c of clients.values()) ping(c);
+        }
       });
-    });
+    }
+    client.on("error", () => problem("transport"));
+    client.on("offline", offline);
+    client.on("close", offline);
+    client.on("reconnect", () => report("reconnecting"));
+    client.on("connect", subscribe);
     client.on("message", (topic, data, packet) => {
       if (packet.retain || data.length > 32768 || data.length < 28) return;
       const user = topic.split("/").at(-1);
@@ -2169,35 +2351,53 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       c?.read(new Uint8Array(data));
     });
     const pulse = () => {
-      if (!running || !client.connected || !started) return;
+      if (!running || !client.connected || !subscribed || !started) return;
       if (!host2 && !joined && Date.now() - lastAttempt > 2400) join();
       for (const c of clients.values()) {
         if (host2 && Date.now() - c.at > 45e3) {
           c.close();
           continue;
         }
-        if (!host2 && joined && Date.now() - c.at > 3e4) {
+        if (!host2 && joined && Date.now() - c.at > 12e3) {
           joined = false;
           join();
           continue;
         }
-        if (host2 || joined) c.send({ kind: "ping" });
+        if (host2 || joined) ping(c);
       }
+      health();
     };
     const timer = setInterval(pulse, 4e3);
     const resume = () => {
       if (!document.hidden && running) {
-        if (!client.connected) client.reconnect();
+        if (!client.connected) {
+          report("reconnecting");
+          client.reconnect();
+        } else if (!subscribed) subscribe();
         else if (!host2) join();
-        else pulse();
+        else {
+          onResume();
+          for (const c of clients.values()) {
+            c.at = Date.now();
+            ping(c);
+          }
+        }
       }
     };
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
+    window.addEventListener("offline", offline);
+    const restored = (e) => {
+      if (e.persisted) resume();
+    };
+    window.addEventListener("pageshow", restored);
     return { send: (m) => server?.send(m), destroy() {
       clearInterval(timer);
+      clearTimeout(subscriptionRetry);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("pageshow", restored);
       for (const c of clients.values()) c.send({ kind: "bye" });
       setTimeout(() => {
         running = false;
@@ -2229,11 +2429,11 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       return token;
     }
   }
-  function createTransport({ roomId: roomId2, relay: relay2, accept, receive, ready: ready2, fail, hasGuests }) {
+  function createTransport({ roomId: roomId2, relay: relay2, accept, receive, ready: ready2, fail, hasGuests, onStatus, onResume, effects: effects2 }) {
     const host2 = !roomId2;
     let peer, channel, closed = false, opened = false;
     async function connect(me) {
-      const hello = { kind: "join", profile: me, token: seatToken(roomId2) };
+      const hello = { kind: "join", profile: me, fx: effects2?.(), token: seatToken(roomId2) };
       try {
         await loadPeer(relay2);
         if (closed) return;
@@ -2242,6 +2442,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
             id: roomId2,
             hello,
             onGuest: accept,
+            onStatus,
+            onResume,
             onReady(id) {
               if (host2 && !closed) ready2(2, id);
             },
@@ -2299,7 +2501,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   // src/seats.mjs
   function createSeats(players, { getMatch, changed, message }) {
     const slots = /* @__PURE__ */ new Map();
-    const connection = (i) => slots.get(i)?.channel;
+    const connection2 = (i) => slots.get(i)?.channel;
     function pair(i, rules) {
       const target = partner(0);
       if (getMatch() || !rules.paired || !players[i] || i === 0 || i === target) return false;
@@ -2346,16 +2548,17 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
           setTimeout(() => c.close(), 500);
           return;
         }
-        const previous = connection(seat2);
+        const previous = connection2(seat2);
         slot = returning ?? { seat: seat2, token: m.token };
         slot.channel = c;
+        c.fx = m.fx !== false;
         slots.set(seat2, slot);
         previous?.close();
         players[seat2] = p;
         changed(seat2);
       });
     }
-    return { accept, pair, connection, channels: () => [...slots.values()].map((s) => s.channel).filter(Boolean) };
+    return { accept, pair, connection: connection2, channels: () => [...slots.values()].map((s) => s.channel).filter(Boolean) };
   }
 
   // src/match-clock.mjs
@@ -2390,7 +2593,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   function allowed(s, seat2, revision, received, move) {
     return revision === received && seat2 === controller(s) && s.phase !== "collect" && isLegal(s, move);
   }
-  function createMatch(players, publish, mode) {
+  function createMatch(players, publish, mode, { showCuts = () => true } = {}) {
     let s = deal({ mode }), revision = 0, stopped = false;
     const clock2 = createMatchClock();
     const confirmed = players.map(() => 0);
@@ -2411,6 +2614,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
     function sync(missingOnly = false) {
       clearTimeout(retry);
+      retry = null;
       if (stopped) return;
       let waiting = false;
       players.forEach((p, i) => {
@@ -2420,6 +2624,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         if (!missingOnly || missing) publishState(i);
       });
       if (waiting) retry = setTimeout(() => sync(true), 3e3);
+    }
+    function resync(seat2) {
+      if (stopped || !players[seat2]) return;
+      confirmed[seat2] = 0;
+      publishState(seat2);
+      if (!retry) retry = setTimeout(() => sync(true), 3e3);
     }
     function advance2(move2) {
       apply(s, move2);
@@ -2434,7 +2644,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       revision++;
       exchange2 = null;
       if (s.phase === "collect") {
-        clock2.start(collectionDelay(currentCut(s)), () => advance2(actions(s)[0]));
+        clock2.start(collectionDelay(currentCut(s), showCuts()), () => advance2(actions(s)[0]));
       } else if (s.phase !== "result") {
         const seat2 = controller(s);
         clock2.start(turnPlan(s.phase).ms, () => {
@@ -2456,6 +2666,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         s = s.winners.length ? deal({ mode }) : nextDeal(s);
         schedule();
       } else if (allowed(s, seat2, revision, rev, action)) advance2({ type: action.type, value: action.value });
+      else if (seat2 !== 0) publish(seat2, { kind: "rejected", revision });
     }
     function changed(seat2) {
       if (stopped) return;
@@ -2463,7 +2674,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") updateController(seat2);
       sync();
     }
-    return { start: schedule, move, draft, changed, sync, ack, stop() {
+    return { start: schedule, move, draft, changed, sync, resync, ack, stop() {
       stopped = true;
       clock2.stop();
       clearTimeout(retry);
@@ -2476,28 +2687,36 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var roomId = url.hash.slice(1);
   var host = !roomId;
   var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
-  function enterRoom(onGame) {
+  function enterRoom(onGame, { onStatus, onReject, effects: effects2 = () => true } = {}) {
     const view = createRoomView(host, url.pathname);
     let rules = getMode(url.searchParams.get("mod"));
     const players = Array(rules.seats).fill(null);
     let match, invite, deadline, closed = false, playing = false, revision = 0;
     let lobbyVersion = 0, lobbyRetry;
+    const streams = Array.from({ length: 4 }, createStream);
+    let previousFrame;
     const awaitingLobby = /* @__PURE__ */ new Set();
     const seats = createSeats(players, {
       getMatch: () => match,
       changed(seat2) {
         if (closed) return;
+        streams[seat2].reset();
         if (match) match.changed(seat2);
         else broadcastLobby();
       },
       message(seat2, m, c) {
         if (closed) return;
         if (m.kind === "lobbyAck" && m.version === lobbyVersion) awaitingLobby.delete(c);
-        if (m.kind === "join") {
-          if (match) match.sync();
+        if (m.kind === "join" || m.kind === "sync") {
+          streams[seat2].reset();
+          if (match) match.resync(seat2);
           else send(c, lobbyData());
         }
-        if (m.kind === "ack") match?.ack(seat2, m.revision);
+        if (m.kind === "ack" || m.kind === "effects") c.fx = m.fx !== false;
+        if (m.kind === "ack") {
+          streams[seat2].ack(m.frame);
+          match?.ack(seat2, m.revision);
+        }
         if (m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
           send(c, { kind: "saved", revision: m.revision, number: m.number });
         }
@@ -2510,6 +2729,13 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       accept: seats.accept,
       receive,
       fail,
+      onStatus,
+      effects: effects2,
+      onResume() {
+        if (closed || !host) return;
+        if (match) match.sync();
+        else if (invite) broadcastLobby();
+      },
       hasGuests: () => playing || seats.channels().length > 0,
       ready(version, id) {
         clearTimeout(deadline);
@@ -2524,6 +2750,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     };
     function stop() {
       closed = true;
+      onReject?.();
       clearTimeout(lobbyRetry);
       outbox.clear();
       clearTimeout(deadline);
@@ -2537,7 +2764,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
     function publish(seat2, m) {
       if (seat2 === 0) receive(m);
-      else send(seats.connection(seat2), m);
+      else send(seats.connection(seat2), m.kind === "game" ? streams[seat2].encode(m) : m);
     }
     function pairWith(i) {
       if (host && seats.pair(i, rules)) broadcastLobby();
@@ -2550,11 +2777,15 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (!host || match || players.filter(Boolean).length < 2) return;
       clearTimeout(lobbyRetry);
       awaitingLobby.clear();
-      match = createMatch(players, publish, rules.id);
+      match = createMatch(players, publish, rules.id, { showCuts: () => effects2() || seats.channels().some((c) => c.fx !== false) });
       match.start();
     }
     function receive(m) {
       if (closed) return;
+      if (m.kind === "rejected" && m.revision === revision) {
+        outbox.clear();
+        onReject?.();
+      }
       if (m.kind === "saved") outbox.saved(m.revision, m.number);
       if (m.kind === "refused") return fail(m.full ? "T\xFCm koltuklar dolu." : "Bu ma\xE7 ba\u015Flad\u0131. Yeni bir masa daveti iste.");
       if (m.kind === "lobby" && !playing) {
@@ -2572,15 +2803,24 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         lobby();
       }
       if (m.kind === "game" && Number.isSafeInteger(m.revision) && m.revision >= revision) {
+        const frame = expandFrame(previousFrame, m);
+        if (!frame) return toHost({ kind: "sync" });
+        let s;
+        try {
+          s = restore(frame.data);
+        } catch (error) {
+          if (host || m.data) throw error;
+          return toHost({ kind: "sync" });
+        }
         clearTimeout(deadline);
-        const s = restore(m.data);
         const fresh = revision !== m.revision;
         if (fresh) outbox.clear();
         revision = m.revision;
         playing = true;
         view.hide();
         onGame(s, host, fresh, m.remaining);
-        if (!host) toHost({ kind: "ack", revision });
+        previousFrame = frame;
+        if (!host) toHost({ kind: "ack", revision, frame: m.frame, fx: effects2() });
       }
     }
     function broadcastLobby() {
@@ -2614,6 +2854,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (!e.persisted) stop();
     });
     return {
+      sync() {
+        if (!host && playing && !closed) toHost({ kind: "sync" });
+      },
+      preferences() {
+        if (!host && playing && !closed) toHost({ kind: "effects", fx: effects2() });
+      },
       draft(value) {
         if (!playing || closed) return;
         if (host) match.draft(0, revision, value);
@@ -2710,7 +2956,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
         const key = preferences[ui2];
         prefs2[key] = !prefs2[key];
         save2();
-        feedback();
+        feedback(key);
         button.setAttribute("aria-checked", String(prefs2[key]));
         button.focus({ preventScroll: true });
         return true;
@@ -2764,6 +3010,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var loading = hosted;
   var room;
   var connected = false;
+  var connection = online ? createConnectionUI(el("board"), () => room?.sync()) : null;
   var exchange = newExchange();
   var selectedMode;
   var sounds = { bury: 440, bid: 387, trump: 660, play: 285, collect: 507 };
@@ -2771,19 +3018,28 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     paint: paintClock,
     warn: (n) => tone(n === 1 ? 950 : 740, prefs.sound),
     expire: () => {
-      if (!online) advance(timeoutMove(viewFor(state, state.turn), actions(state), exchange));
+      if (!online) return advance(timeoutMove(viewFor(state, state.turn), actions(state), exchange));
+      if (state.guest) {
+        paintClock(0, 0);
+        connection.wait({ type: "timeout" });
+        room.sync();
+      }
     }
   });
   var hasDeckPicker = () => panel === "settings" || panel === "tables";
   var solo = createSoloTurn({ clock, gather, advance });
-  var redraw = () => render(state, prefs, pick, exchange);
+  var redraw = () => {
+    render(state, prefs, pick, exchange);
+    connection?.paint();
+  };
   var appearance = appearanceControls({
     prefs,
     save,
     redraw,
     hasDeckPicker,
     showVenue,
-    feedback() {
+    feedback(key) {
+      if (key === "fx") room?.preferences();
       effects(prefs.fx ? state.trump : null);
       tone(495, prefs.sound);
     }
@@ -2795,6 +3051,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   function receiveTable(next2, host2, fresh, remaining) {
     if (fresh) {
+      connection.clear();
       exchange = next2.exchange ?? newExchange();
       clock.stop();
       gather.clear();
@@ -2834,6 +3091,8 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   function advance(move) {
     if (online) {
+      if (connection.busy) return;
+      if (state.guest) connection.wait(move);
       room.move(move);
       return;
     }
@@ -2911,6 +3170,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
     const { ui: ui2, bid, trump: trump2, card: card2, mode, take, undo } = button.dataset;
     if (appearance(button, panel)) return;
+    if (connection?.busy && (!ui2 || ["takeAll", "bury", "offer", "pass"].includes(ui2))) return;
     if (mode && !online && panel === "settings") {
       selectedMode = mode;
       openPanel("settings");
@@ -2954,7 +3214,11 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   function boot() {
     loading = false;
     const mode = new URLSearchParams(location.search).get("mod");
-    if (online) room = enterRoom(receiveTable);
+    if (online) room = enterRoom(receiveTable, {
+      onStatus: connection.status,
+      onReject: connection.clear,
+      effects: () => prefs.fx
+    });
     else if (mode) restart(true, mode);
     else update();
   }
