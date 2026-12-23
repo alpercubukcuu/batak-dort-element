@@ -298,6 +298,14 @@ section a.gold{text-decoration:none}
 #board[data-mode=teams] .seat2 .name{max-width:320px;overflow-wrap:anywhere;height:auto;min-height:40px}
 #board[data-mode=teams].vertical .seat2 .name{max-width:440px}
 #board[data-mode=teams].vertical[data-phase=bid] .seat2 .name,#board[data-mode=teams].vertical[data-phase=trump] .seat2 .name{max-width:233px;font-size:21px;flex-wrap:wrap}
+
+.room-card #solo{background:#211828;color:#ffe2a8;border:1px solid #cc9f61;box-shadow:none;margin:0 0 10px}
+.room-card #solo:focus-visible{outline:2px solid #fff1ad}
+.room-card #solo:hover{background:#362534}
+.solo-mode small{white-space:nowrap}
+.vertical .solo-mode{padding-inline:8px}
+.vertical .solo-mode small{font-size:22px}
+#board:not(.vertical) .solo-mode small{font-size:18px}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -834,7 +842,7 @@ section a.gold{text-decoration:none}
   }
   function modal(key, s, prefs2) {
     const result = key === "result";
-    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", reset: "Yeni ma\xE7?", result: resultTitle(s) }[key];
+    const title = { scores: "Puan tablosu", tables: "Masa se\xE7", help: "Nas\u0131l oynan\u0131r?", settings: "Ayarlar", last: "Son el", leave: "Masadan ayr\u0131l?", reset: "Botlarla oyna", result: resultTitle(s) }[key];
     let body = "";
     if (result || key === "scores") {
       body = label(roundLabel(s)) + standings(s, result);
@@ -861,11 +869,11 @@ section a.gold{text-decoration:none}
         ["sound", "Ses", prefs2.sound ? "A\xE7\u0131k" : "Kapal\u0131"]
       ].filter(([k]) => !s.players || k !== "speed").map(([k, t, x]) => ui(k, t + "<b>" + x + "</b>", "setting")).join("");
       const create = !s.players && location.protocol.startsWith("http") ? '<a class="gold" href="?oda=1">Oda kur</a>' : "";
-      const action = s.players ? ui("leave", "Masadan ayr\u0131l", "secondary") : ui("reset", "Yeni ma\xE7", "secondary");
+      const action = s.players ? ui("leave", "Masadan ayr\u0131l", "secondary") : ui("reset", "Botlarla oyna", "secondary");
       body = '<div class="settings">' + options + '<div class="row">' + action + create + "</div></div>";
     }
     if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
-    if (key === "reset") body = '<p>Botlarla oynamak i\xE7in mod se\xE7. Mevcut ma\xE7 s\u0131f\u0131rlan\u0131r.</p><div class="row">' + Object.values(modes).map((m) => '<button data-mode="' + m.id + '" class="solo-mode ' + (m === s.rules ? "chosen" : "") + '">' + m.name + "<small>" + (m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi") + "</small></button>").join("") + "</div>";
+    if (key === "reset") body = '<p>Mod se\xE7ince yeni ma\xE7 ba\u015Flar. Mevcut ma\xE7 s\u0131f\u0131rlan\u0131r.</p><div class="row">' + Object.values(modes).map((m) => '<button data-mode="' + m.id + '" class="solo-mode ' + (m === s.rules ? "chosen" : "") + '">' + m.name + "<small>" + (m.id === "teams" ? "1 e\u015F \xB7 2 rakip" : m.seats - 1 + " bot") + "</small></button>").join("") + "</div>";
     if (key === "last") {
       const h = s.history.at(-1);
       body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
@@ -1740,6 +1748,10 @@ section a.gold{text-decoration:none}
   var host = !roomId;
   var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
   var home = url.pathname;
+  var soloButton = '<button type="button" id="solo" class="room-gold">Botlarla oyna</button>';
+  function startSolo(mode) {
+    location.search = "?mod=" + getMode(mode).id;
+  }
   var avatar = (i) => {
     const [, id, x, y] = people[i];
     return '<span class="room-avatar" style="background-image:url(' + art[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
@@ -1809,7 +1821,7 @@ section a.gold{text-decoration:none}
       const team = (i) => teams ? '<em class="team-' + i % 2 + '">' + (i % 2 ? "B" : "A") + " Tak\u0131m\u0131</em>" : "";
       const partner2 = (i) => host && teams && players[i] && i % 2 ? '<button class="pair" data-partner="' + i + '">E\u015F se\xE7</button>' : "";
       const chairs = players.map((p, i) => '<div class="room-chair">' + team(i) + (p ? avatar(p.avatar) : '<span class="room-empty">+</span>') + "<b>" + (p ? p.name : "Bo\u015F") + "</b><small>" + (i === 0 ? "Kurucu" : p ? "Haz\u0131r" : "Bot kat\u0131l\u0131r") + "</small>" + partner2(i) + "</div>").join("");
-      show(rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
+      show(rules.name + " Batak", "<p>" + count + " / " + rules.seats + ' oyuncu \xB7 Bo\u015F koltuklar\u0131 botlar doldurur.</p><div class="chairs">' + chairs + "</div>" + (host ? '<label for="invite">Davet ba\u011Flant\u0131s\u0131</label><div class="invite-line"><input id="invite" readonly>' + button("copy", "Kopyala") + '</div><p id="room-status" role="status">Ba\u011Flant\u0131y\u0131 g\xF6nderince bu ekrana d\xF6n. \u0130ki ki\u015Fiyle ba\u015Flayabilirsin.</p>' + button("start", "Ma\xE7\u0131 ba\u015Flat") + (count === 1 ? "<p>Tek ba\u015F\u0131na ba\u015Flarsan davet kapan\u0131r.</p>" + soloButton : "") : '<p role="status">Masa sahibinin oyunu ba\u015Flatmas\u0131 bekleniyor.</p>'));
       if (!host) return;
       root.querySelectorAll("[data-partner]").forEach((b) => b.onclick = () => pairWith(+b.dataset.partner));
       const input = get("#invite");
@@ -1823,6 +1835,9 @@ section a.gold{text-decoration:none}
           input.select();
           get("#room-status").textContent = "Ba\u011Flant\u0131y\u0131 se\xE7ip kopyalayabilirsin.";
         }
+      };
+      if (count === 1) get("#solo").onclick = () => {
+        if (players.filter(Boolean).length === 1) startSolo(rules.id);
       };
       get("#start").disabled = count < 2;
       get("#start").onclick = () => {
@@ -2003,7 +2018,7 @@ section a.gold{text-decoration:none}
     const picker = '<fieldset class="mode-options"><legend>Oyun modu</legend>' + Object.values(modes).map((m) => '<input type="radio" name="mode" id="mode-' + m.id + '" value="' + m.id + '" ' + (rules === m ? "checked" : "") + '><label for="mode-' + m.id + '">' + m.name + "<small>" + (m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi") + "</small></label>").join("") + "</fieldset>";
     show(
       host ? "Arkada\u015Flar\u0131nla oyna" : rules.name + " Batak",
-      '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host ? picker : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.id === "teams" ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", host ? "\xD6zel masa kur" : "Oyuna kat\u0131l") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
+      '<form><div class="avatar-list">' + people.map((_, i) => '<button type="button" aria-label="' + ["Ate\u015F", "G\xF6lge", "Y\u0131ld\u0131r\u0131m", "Buz"][i] + '" data-avatar="' + i + '">' + avatar(i) + "</button>").join("") + '</div><label for="nickname">Oyuncu ad\u0131n</label><input id="nickname" placeholder="Takma ad" maxlength="12" required autocomplete="nickname"><p id="error" role="alert"></p>' + (host ? picker + soloButton : "<p>" + rules.seats + " ki\u015Filik masa" + (rules.id === "teams" ? " \xB7 2 \xD7 2" : "") + "</p>") + button("connect", host ? "\xD6zel masa kur" : "Oyuna kat\u0131l") + '</form><p class="room-hint">Profilin bu taray\u0131c\u0131da saklan\u0131r. ' + (host ? "Oyun boyunca bu sekmeyi a\xE7\u0131k tut." : "Oda sahibi ayr\u0131l\u0131rsa ma\xE7 biter.") + " Yaln\u0131zca g\xFCvendi\u011Fin ki\u015Filerle oyna.</p>"
     );
     const select = (i) => {
       chosen = i;
@@ -2012,6 +2027,7 @@ section a.gold{text-decoration:none}
     select(chosen);
     root.querySelectorAll("[data-avatar]").forEach((b) => b.onclick = () => select(+b.dataset.avatar));
     get("#nickname").value = saved?.name || "";
+    if (host) get("#solo").onclick = () => startSolo(get("[name=mode]:checked").value);
     get("form").onsubmit = (e) => {
       e.preventDefault();
       me = profile({ name: get("#nickname").value, avatar: chosen });
@@ -2267,7 +2283,9 @@ section a.gold{text-decoration:none}
   });
   function boot() {
     loading = false;
+    const mode = new URLSearchParams(location.search).get("mod");
     if (online) room = enterRoom(receiveTable);
+    else if (mode) restart(true, mode);
     else update();
   }
   if (hosted) loadDeck(prefs.table).then(boot);
