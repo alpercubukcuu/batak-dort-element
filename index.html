@@ -257,7 +257,7 @@ section a.gold{text-decoration:none}
 .reveal{margin:17px auto 23px}
 .reveal img{width:104px;border-radius:7px;box-shadow:0 5px 14px #0009}
 [data-phase=bury] #action{top:41%}
-[data-phase=bury] #action .gold{margin:auto}
+[data-phase=bury] #action .gold{margin:0}
 [data-phase=bury] #action .gold:disabled{filter:saturate(.5) brightness(.8)}
 [data-phase=bury] #action p{font-size:26px;font-weight:bold}
 .vertical[data-phase=bury] #action{top:calc(var(--middle) + 12px)}
@@ -317,6 +317,15 @@ section a.gold{text-decoration:none}
 .vertical .mode-note{font-size:24px}
 .vertical .mode-grid .solo-mode{padding-block:22px}
 .vertical .mode-grid .solo-mode[aria-pressed=true]::after{font-size:22px}
+
+.reveal button{width:104px;aspect-ratio:2/3;border-radius:7px}
+.reveal [data-take]{transition:transform .16s,box-shadow .16s}
+.reveal [data-take]:hover,.reveal [data-take]:focus-visible{transform:translateY(-7px);box-shadow:0 0 0 3px #ffde99,0 0 24px #ebbb6a88}
+.reveal .taken-slot{display:grid;place-content:center;gap:6px;border:2px dashed #e6c6889c;background:#170f2199;color:#ffdf9e;font-size:34px}
+.taken-slot small{font-size:16px;font-weight:600}
+.vertical .reveal button{width:122px}
+.vertical .taken-slot small{font-size:20px}
+.vertical[data-phase=bury] .prompt{font-size:25px}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -696,7 +705,7 @@ section a.gold{text-decoration:none}
     }).join("");
     return '<div class="rack rack' + i + '">' + cards + "</div>";
   }
-  function hand(v, available, selection2) {
+  function hand(v, available, selection) {
     const allowed2 = new Set(available.map((m) => m.value));
     const bury2 = v.phase === "bury" && v.turn === 0;
     const shown = v.phase === "play" && v.turn === 0 && v.open !== 0;
@@ -710,7 +719,7 @@ section a.gold{text-decoration:none}
       const mobile = "--px:" + (i % columns - (count - 1) / 2) * gap + "px;--py:" + (v.hand.length <= 7 ? 1 : row) * 198 + "px;--pw:" + (i % columns === count - 1 ? 143 : gap) + "px;";
       const k = i - (v.hand.length - 1) / 2;
       const ok = shown && allowed2.has(c.id);
-      const chosen = selection2.includes(c.id);
+      const chosen = selection.includes(c.id);
       const cls = [chosen ? "marked" : "", ok ? "valid" : "", shown && !ok ? "locked" : "", c.suit === v.trump ? "power" : ""].join(" ");
       return `<button class="face ${cls}" data-card="${c.id}" aria-label="${cardName(c)}" ${bury2 ? 'aria-pressed="' + chosen + '"' : ok ? "" : "disabled"} style="${mobile}--x:${k * stride}px;--y:${k * k * (v.hand.length > 13 ? 0.61 : 1.48)}px;--r:${k * (v.hand.length > 13 ? 1.46 : 2.22)}deg;--width:${i === v.hand.length - 1 ? 143 : Math.min(143, stride)}px">${face(c)}</button>`;
     }).join("");
@@ -725,12 +734,34 @@ section a.gold{text-decoration:none}
     }).join("");
     return '<div class="open-hand"><b>' + text + '</b><div class="row">' + buttons + "</div></div>";
   }
-  function center(v, legal, pick2, selection2) {
+  function moveToHand(origins) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const board = el("board"), scale2 = board.getBoundingClientRect().width / board.offsetWidth;
+    origins.forEach(({ id, box }, i) => {
+      const button = el("hand").querySelector('[data-card="' + id + '"]');
+      const target = button.querySelector("img").getBoundingClientRect();
+      const dx = (box.left + box.width / 2 - target.left - target.width / 2) / scale2;
+      const dy = (box.top + box.height / 2 - target.top - target.height / 2) / scale2;
+      button.animate([
+        { translate: dx + "px " + dy + "px", scale: String(box.width / target.width), zIndex: 40 },
+        { translate: "0px 0px", scale: "1", zIndex: 40 }
+      ], { duration: 320, delay: i * 42, easing: "cubic-bezier(.2,.72,.27,1)", fill: "backwards" });
+    });
+  }
+  function center(v, legal, pick2, { picked, discard }) {
     const own = v.turn === 0;
     const name = seatName(v.turn);
     if (v.phase === "bury") {
-      const reveal = '<div class="row reveal">' + v.revealed.map((c) => face(c)).join("") + "</div>";
-      return label("A\xE7\u0131lan kartlar") + reveal + (own ? '<button class="gold" data-ui="bury" ' + (selection2.length === 4 ? "" : "disabled") + ">D\xF6rt kart\u0131 g\xF6m \xB7 " + selection2.length + " / 4</button>" : "<p>" + name + " d\xF6rt kart se\xE7iyor\u2026</p>");
+      const cards = v.revealed.map((c) => {
+        if (!own) return face(c);
+        if (picked.includes(c.id)) return `<button class="taken-slot" data-undo="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 geri b\u0131rak">\u2713<small>Geri b\u0131rak</small></button>`;
+        return `<button data-take="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 eline al">${face(c)}</button>`;
+      }).join("");
+      const reveal = label("A\xE7\u0131lan kartlar") + '<div class="row reveal">' + cards + "</div>";
+      if (!own) return reveal + "<p>" + name + " d\xF6rt kart se\xE7iyor\u2026</p>";
+      const all = picked.length < 4 ? ui("takeAll", "T\xFCm\xFCn\xFC al", picked.length ? "secondary" : "gold") : "";
+      const confirm = picked.length ? `<button class="gold" data-ui="bury" ${discard.length === picked.length ? "" : "disabled"}>Onayla \xB7 ${discard.length} / ${picked.length}</button>` : "";
+      return reveal + '<div class="row exchange">' + all + confirm + "</div>";
     }
     if (v.phase === "bid") {
       const line = v.bid ? seatName(v.owner) + " \xB7 " + v.bid + " el" : "\u0130hale";
@@ -744,9 +775,13 @@ section a.gold{text-decoration:none}
     }
     return "";
   }
-  function prompt(v, legal) {
+  function prompt(v, legal, { picked, discard }) {
     if (v.phase === "collect") return v.turn === 0 ? "Eli ald\u0131n" : seatName(v.turn) + " eli ald\u0131";
-    if (v.phase === "bury" && v.turn === 0) return "Elinden gizlice 4 kart se\xE7";
+    if (v.phase === "bury" && v.turn === 0) {
+      if (!picked.length) return "Almak istedi\u011Fin karta dokun";
+      const left = picked.length - discard.length;
+      return left ? "Elinden " + left + (discard.length ? " kart daha se\xE7" : " kart se\xE7") : "Se\xE7ti\u011Fin ve masada kalan kartlar g\xF6m\xFClecek";
+    }
     if (v.phase !== "play") return "";
     if (v.open === 0) return "Elin a\xE7\u0131k \xB7 " + seatName(v.owner) + " iki eli oynuyor";
     if (v.turn === v.open) return v.owner === 0 ? "S\u0131ra sende \xB7 Yukar\u0131daki a\xE7\u0131k elden oyna" : seatName(v.owner) + " a\xE7\u0131k elden oynuyor";
@@ -805,8 +840,13 @@ section a.gold{text-decoration:none}
       if (i === origin?.seat) releaseCard(node, origin);
     }
   }
-  function render(s, prefs2, pick2, selection2 = []) {
+  function render(s, prefs2, pick2, exchange2 = { picked: [], discard: [] }) {
+    const { picked, discard: selection } = exchange2;
     const v = viewFor(s, 0), legal = controller(s) === 0 ? actions(s) : [];
+    if (v.phase === "bury" && v.owner === 0) {
+      const onTable = new Set(v.revealed.filter((c) => !picked.includes(c.id)).map((c) => c.id));
+      v.hand = v.hand.filter((c) => !onTable.has(c.id));
+    }
     roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
     const board = el("board");
     const origin = capturePlay(v, board);
@@ -823,13 +863,13 @@ section a.gold{text-decoration:none}
     const reserve = v.mode === "buried" && v.trump === null ? '<div class="reserve" aria-label="4 kapal\u0131 kart">' + backs(4, 2) + "</div>" : "";
     el("players").innerHTML = reserve + v.counts.map((n, i) => i ? (i === v.open ? "" : backs(n, i)) + seat(v, i) : "").join("") + openHand(v, legal);
     const rack = el("hand");
-    const handKey = [selection2.join(","), v.phase === "bury", v.open, v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
+    const handKey = [selection.join(","), v.phase === "bury", v.open, v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
     if (rack.dataset.hand !== handKey) {
-      rack.innerHTML = hand(v, legal, selection2);
+      rack.innerHTML = hand(v, legal, selection);
       rack.dataset.hand = handKey;
     }
-    el("action").innerHTML = center(v, legal, pick2, selection2);
-    el("me").innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal) + "</div>";
+    el("action").innerHTML = center(v, legal, pick2, exchange2);
+    el("me").innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal, exchange2) + "</div>";
     renderTrick(v, origin);
     const status = v.trump === null ? "" : `<div class="koz">${mark(v.trump)}<div><small>KOZ</small>${elements[v.trump].name}</div></div>`;
     el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
@@ -863,7 +903,7 @@ section a.gold{text-decoration:none}
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
     if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
-    if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. \u0130haleci 20 karttan d\xF6rd\xFCn\xFC 30 saniyede gizlice g\xF6mer. S\xFCre dolarsa oyun se\xE7er.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
+    if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolarsa oyun se\xE7er.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
   <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
   <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
@@ -2124,7 +2164,8 @@ section a.gold{text-decoration:none}
   var loading = hosted;
   var room;
   var connected = false;
-  var selection = [];
+  var newExchange = () => ({ picked: [], discard: [] });
+  var exchange = newExchange();
   var selectedMode;
   var sounds = { bury: 440, bid: 387, trump: 660, play: 285, collect: 507 };
   var clock = createClock({
@@ -2136,7 +2177,7 @@ section a.gold{text-decoration:none}
   });
   function receiveTable(next2, host2, fresh, remaining) {
     if (fresh) {
-      selection = [];
+      exchange = newExchange();
       clock.stop();
       gather.clear();
       if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
@@ -2162,7 +2203,7 @@ section a.gold{text-decoration:none}
     clearTimeout(timer);
     if (state.phase !== "collect") gather.clear();
     if (!state.trick.length || !prefs.fx || document.hidden) impact.stop();
-    render(state, prefs, pick, selection);
+    render(state, prefs, pick, exchange);
     if (cut && prefs.fx && !document.hidden) impact.start(cut, { fast: !online && prefs.fast, audible: prefs.sound });
     effects(prefs.fx ? state.trump : null);
     if (state.phase === "result") {
@@ -2200,13 +2241,13 @@ section a.gold{text-decoration:none}
       return;
     }
     clock.stop();
-    selection = [];
+    exchange = newExchange();
     apply(state, move);
     if (state.phase === "bid") pick = actions(state)[1].value;
     tone(sounds[move.type], prefs.sound);
     const cut = move.type === "play" && state.phase === "collect" ? detectCut(state.trick, state.trump, state.hands.length) : null;
     if (cut && prefs.fx && hosted) {
-      render(state, prefs, pick, selection);
+      render(state, prefs, pick, exchange);
       loading = true;
       el("board").inert = true;
       prepareImpact(cut.suit).finally(() => {
@@ -2231,15 +2272,26 @@ section a.gold{text-decoration:none}
     else update();
   }
   function restart(fresh, mode = state.rules.id) {
-    selection = [];
+    exchange = newExchange();
     clock.stop();
     state = fresh ? deal({ mode }) : nextDeal(state);
     pick = state.rules.min;
     openPanel(null);
   }
+  function takeCards(ids) {
+    if (state.phase !== "bury" || controller(state) !== 0) return;
+    const origins = ids.map((id) => ({ id, box: el("action").querySelector('[data-take="' + id + '"]').getBoundingClientRect() }));
+    exchange.picked.push(...ids);
+    render(state, prefs, pick, exchange);
+    moveToHand(origins);
+    tone(520, prefs.sound);
+  }
   var controls = {
+    takeAll: () => takeCards(state.revealed.map((c) => c.id).filter((id) => !exchange.picked.includes(id))),
     bury: () => {
-      if (state.phase === "bury" && selection.length === 4) advance({ type: "bury", value: selection });
+      if (state.phase !== "bury" || controller(state) !== 0 || !exchange.picked.length || exchange.discard.length !== exchange.picked.length) return;
+      const remaining = state.revealed.filter((c) => !exchange.picked.includes(c.id));
+      advance({ type: "bury", value: [...exchange.discard, ...remaining.map((c) => c.id)] });
     },
     offer: () => advance({ type: "bid", value: pick }),
     pass: () => advance({ type: "bid", value: 0 }),
@@ -2263,7 +2315,7 @@ section a.gold{text-decoration:none}
     }
     const button = e.target.closest("button");
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
-    const { ui: ui2, bid, trump: trump2, card: card2, table, mode } = button.dataset;
+    const { ui: ui2, bid, trump: trump2, card: card2, table, mode, take, undo } = button.dataset;
     if (mode && !online && panel === "settings") {
       selectedMode = mode;
       openPanel("settings");
@@ -2297,10 +2349,18 @@ section a.gold{text-decoration:none}
       update();
     }
     if (trump2 !== void 0) advance({ type: "trump", value: Number(trump2) });
-    if (card2 && state.phase === "bury") {
-      if (selection.includes(card2)) selection = selection.filter((id) => id !== card2);
-      else if (selection.length < 4) selection = [...selection, card2];
-      render(state, prefs, pick, selection);
+    if (state.phase === "bury" && take) {
+      takeCards([take]);
+      return;
+    }
+    if (state.phase === "bury" && (card2 || undo)) {
+      const { picked, discard } = exchange;
+      if (undo) {
+        exchange.picked = picked.filter((id) => id !== undo);
+        exchange.discard = discard.filter((id) => id !== undo).slice(0, exchange.picked.length);
+      } else if (discard.includes(card2)) exchange.discard = discard.filter((id) => id !== card2);
+      else if (discard.length < picked.length) discard.push(card2);
+      render(state, prefs, pick, exchange);
       return;
     }
     if (card2) advance({ type: "play", value: card2 });
