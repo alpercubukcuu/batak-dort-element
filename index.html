@@ -321,11 +321,16 @@ section a.gold{text-decoration:none}
 .reveal button{width:104px;aspect-ratio:2/3;border-radius:7px}
 .reveal [data-take]{transition:transform .16s,box-shadow .16s}
 .reveal [data-take]:hover,.reveal [data-take]:focus-visible{transform:translateY(-7px);box-shadow:0 0 0 3px #ffde99,0 0 24px #ebbb6a88}
-.reveal .taken-slot{display:grid;place-content:center;gap:6px;border:2px dashed #e6c6889c;background:#170f2199;color:#ffdf9e;font-size:34px}
-.taken-slot small{font-size:16px;font-weight:600}
 .vertical .reveal button{width:122px}
-.vertical .taken-slot small{font-size:20px}
 .vertical[data-phase=bury] .prompt{font-size:25px}
+
+.exchange :is(.secondary,.gold){min-width:0;padding-inline:22px}
+.expiry-note{margin:14px auto 0;color:#ffedc7;font-size:20px;font-weight:500;text-shadow:0 2px 5px #000}
+.empty-kitty{font:500 38px var(--serif);padding:40px 0}
+.vertical .exchange :is(.secondary,.gold){min-width:0;padding-inline:20px;font-size:28px}
+.vertical .expiry-note{font-size:25px;margin-top:18px}
+.vertical[data-phase=bury] #action{top:var(--middle)}
+.vertical[data-phase=bury] .reveal{margin:13px auto 18px}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -336,6 +341,23 @@ section a.gold{text-decoration:none}
 
 <script>const images={"Ates-10":"./assets/Ates-10.jpg","Ates-2":"./assets/Ates-2.jpg","Ates-3":"./assets/Ates-3.jpg","Ates-4":"./assets/Ates-4.jpg","Ates-5":"./assets/Ates-5.jpg","Ates-6":"./assets/Ates-6.jpg","Ates-7":"./assets/Ates-7.jpg","Ates-8":"./assets/Ates-8.jpg","Ates-9":"./assets/Ates-9.jpg","Ates-A":"./assets/Ates-A.jpg","Ates-J":"./assets/Ates-J.jpg","Ates-K":"./assets/Ates-K.jpg","Ates-Q":"./assets/Ates-Q.jpg","Buz-10":"./assets/Buz-10.jpg","Buz-2":"./assets/Buz-2.jpg","Buz-3":"./assets/Buz-3.jpg","Buz-4":"./assets/Buz-4.jpg","Buz-5":"./assets/Buz-5.jpg","Buz-6":"./assets/Buz-6.jpg","Buz-7":"./assets/Buz-7.jpg","Buz-8":"./assets/Buz-8.jpg","Buz-9":"./assets/Buz-9.jpg","Buz-A":"./assets/Buz-A.jpg","Buz-J":"./assets/Buz-J.jpg","Buz-K":"./assets/Buz-K.jpg","Buz-Q":"./assets/Buz-Q.jpg","Golge-10":"./assets/Golge-10.jpg","Golge-2":"./assets/Golge-2.jpg","Golge-3":"./assets/Golge-3.jpg","Golge-4":"./assets/Golge-4.jpg","Golge-5":"./assets/Golge-5.jpg","Golge-6":"./assets/Golge-6.jpg","Golge-7":"./assets/Golge-7.jpg","Golge-8":"./assets/Golge-8.jpg","Golge-9":"./assets/Golge-9.jpg","Golge-A":"./assets/Golge-A.jpg","Golge-J":"./assets/Golge-J.jpg","Golge-K":"./assets/Golge-K.jpg","Golge-Q":"./assets/Golge-Q.jpg","Yildirim-10":"./assets/Yildirim-10.jpg","Yildirim-2":"./assets/Yildirim-2.jpg","Yildirim-3":"./assets/Yildirim-3.jpg","Yildirim-4":"./assets/Yildirim-4.jpg","Yildirim-5":"./assets/Yildirim-5.jpg","Yildirim-6":"./assets/Yildirim-6.jpg","Yildirim-7":"./assets/Yildirim-7.jpg","Yildirim-8":"./assets/Yildirim-8.jpg","Yildirim-9":"./assets/Yildirim-9.jpg","Yildirim-A":"./assets/Yildirim-A.jpg","Yildirim-J":"./assets/Yildirim-J.jpg","Yildirim-K":"./assets/Yildirim-K.jpg","Yildirim-Q":"./assets/Yildirim-Q.jpg","impact-0":"./assets/impact-0.png","impact-1":"./assets/impact-1.png","impact-2":"./assets/impact-2.png","impact-3":"./assets/impact-3.png","masa0":"./assets/masa0.jpg","masa1":"./assets/masa1.jpg","masa2":"./assets/masa2.jpg"};
 (() => {
+  // src/exchange.mjs
+  var newExchange = () => ({ picked: [], discard: [] });
+  var remainingCards = (revealed, picked) => revealed.filter((c) => !picked.includes(c.id));
+  function validExchange(view, draft) {
+    const { picked, discard } = draft || {};
+    if (!Array.isArray(picked) || !Array.isArray(discard) || picked.length > 4 || discard.length > picked.length) return false;
+    const available = new Set(view.revealed.map((c) => c.id));
+    const own = new Set(view.hand.map((c) => c.id));
+    return new Set(picked).size === picked.length && new Set(discard).size === discard.length && picked.every((id) => available.has(id)) && discard.every((id) => own.has(id) && (!available.has(id) || picked.includes(id)));
+  }
+  function finishExchange(view, { picked, discard } = newExchange()) {
+    const out2 = [...discard, ...remainingCards(view.revealed, picked).map((c) => c.id)];
+    const cost = (c) => c.rank + (c.suit === view.trump ? 20 : 0);
+    const candidates = view.hand.filter((c) => !out2.includes(c.id) && !picked.includes(c.id)).sort((a, b) => cost(a) - cost(b));
+    return { type: "bury", value: out2.concat(candidates.slice(0, 4 - out2.length).map((c) => c.id)) };
+  }
+
   // src/rules.mjs
   var suits = ["Ates", "Buz", "Golge", "Yildirim"];
   var ranks = "2 3 4 5 6 7 8 9 10 J Q K A".split(" ");
@@ -577,9 +599,10 @@ section a.gold{text-decoration:none}
   function turnPlan(phase) {
     return { ms: seconds[phase] * 1e3 };
   }
-  function timeoutMove(view, legal) {
+  function timeoutMove(view, legal, exchange2) {
     if (view.phase === "bid") return legal.find((m) => m.value === 0);
-    if (view.phase === "trump" || view.phase === "bury") return choose(view, legal);
+    if (view.phase === "bury") return finishExchange(view, exchange2);
+    if (view.phase === "trump") return choose(view, legal);
     const ranks2 = new Map(view.hand.map((c) => [c.id, c.rank]));
     return legal.reduce((best, m) => ranks2.get(m.value) < ranks2.get(best.value) ? m : best);
   }
@@ -752,16 +775,17 @@ section a.gold{text-decoration:none}
     const own = v.turn === 0;
     const name = seatName(v.turn);
     if (v.phase === "bury") {
-      const cards = v.revealed.map((c) => {
-        if (!own) return face(c);
-        if (picked.includes(c.id)) return `<button class="taken-slot" data-undo="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 geri b\u0131rak">\u2713<small>Geri b\u0131rak</small></button>`;
-        return `<button data-take="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 eline al">${face(c)}</button>`;
-      }).join("");
-      const reveal = label("A\xE7\u0131lan kartlar") + '<div class="row reveal">' + cards + "</div>";
-      if (!own) return reveal + "<p>" + name + " d\xF6rt kart se\xE7iyor\u2026</p>";
-      const all = picked.length < 4 ? ui("takeAll", "T\xFCm\xFCn\xFC al", picked.length ? "secondary" : "gold") : "";
-      const confirm = picked.length ? `<button class="gold" data-ui="bury" ${discard.length === picked.length ? "" : "disabled"}>Onayla \xB7 ${discard.length} / ${picked.length}</button>` : "";
-      return reveal + '<div class="row exchange">' + all + confirm + "</div>";
+      if (!own) return label("A\xE7\u0131lan kartlar") + '<div class="row reveal">' + v.revealed.map((c) => face(c)).join("") + "</div><p>" + name + " kart de\u011Fi\u015Ftiriyor\u2026</p>";
+      const left = remainingCards(v.revealed, picked);
+      const cards = left.map((c) => `<button data-take="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 eline al">${face(c)}</button>`).join("");
+      const summary = label("Ortada " + left.length + " \xB7 Elinde " + v.hand.length);
+      const reveal = cards ? '<div class="row reveal">' + cards + "</div>" : '<div class="empty-kitty">T\xFCm kartlar elinde</div>';
+      const undo = picked.length ? `<button class="secondary" data-undo="${picked.at(-1)}">\u21B6 Geri al</button>` : "";
+      const all = left.length ? ui("takeAll", "T\xFCm\xFCn\xFC al", picked.length ? "secondary" : "gold") : "";
+      const missing = picked.length - discard.length;
+      const confirm = picked.length ? `<button class="gold" data-ui="bury" ${missing ? "disabled" : ""}>Onayla \xB7 ${discard.length}/${picked.length}</button>` : ui("bury", "Elimi koru", "secondary");
+      const timeout = !picked.length ? "S\xFCre dolunca ilk 16 kart\u0131n kal\u0131r." : missing ? "S\xFCre dolunca " + missing + " d\xFC\u015F\xFCk kart otomatik se\xE7ilir." : "S\xFCre dolunca se\xE7imin onaylan\u0131r.";
+      return summary + reveal + '<div class="row exchange">' + undo + all + confirm + '</div><div class="expiry-note">' + timeout + "</div>";
     }
     if (v.phase === "bid") {
       const line = v.bid ? seatName(v.owner) + " \xB7 " + v.bid + " el" : "\u0130hale";
@@ -780,7 +804,7 @@ section a.gold{text-decoration:none}
     if (v.phase === "bury" && v.turn === 0) {
       if (!picked.length) return "Almak istedi\u011Fin karta dokun";
       const left = picked.length - discard.length;
-      return left ? "Elinden " + left + (discard.length ? " kart daha se\xE7" : " kart se\xE7") : "Se\xE7ti\u011Fin ve masada kalan kartlar g\xF6m\xFClecek";
+      return left ? "Elinden " + left + (discard.length ? " kart daha se\xE7" : " kart se\xE7") : picked.length === 4 ? "\u0130\u015Faretledi\u011Fin d\xF6rt kart g\xF6m\xFClecek" : "\u0130\u015Faretlediklerin ve masada kalanlar g\xF6m\xFClecek";
     }
     if (v.phase !== "play") return "";
     if (v.open === 0) return "Elin a\xE7\u0131k \xB7 " + seatName(v.owner) + " iki eli oynuyor";
@@ -844,7 +868,7 @@ section a.gold{text-decoration:none}
     const { picked, discard: selection } = exchange2;
     const v = viewFor(s, 0), legal = controller(s) === 0 ? actions(s) : [];
     if (v.phase === "bury" && v.owner === 0) {
-      const onTable = new Set(v.revealed.filter((c) => !picked.includes(c.id)).map((c) => c.id));
+      const onTable = new Set(remainingCards(v.revealed, picked).map((c) => c.id));
       v.hand = v.hand.filter((c) => !onTable.has(c.id));
     }
     roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
@@ -869,7 +893,11 @@ section a.gold{text-decoration:none}
       rack.dataset.hand = handKey;
     }
     el("action").innerHTML = center(v, legal, pick2, exchange2);
-    el("me").innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal, exchange2) + "</div>";
+    const me = el("me");
+    if (v.phase === "bury" && v.turn === 0 && me.querySelector(".timed") && me.dataset.phase === "bury") {
+      me.querySelector(".prompt").textContent = prompt(v, legal, exchange2);
+    } else me.innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal, exchange2) + "</div>";
+    me.dataset.phase = v.phase;
     renderTrick(v, origin);
     const status = v.trump === null ? "" : `<div class="koz">${mark(v.trump)}<div><small>KOZ</small>${elements[v.trump].name}</div></div>`;
     el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
@@ -903,7 +931,7 @@ section a.gold{text-decoration:none}
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
     if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art["masa" + i]}">${name}</button>`).join("") + "</div>";
-    if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolarsa oyun se\xE7er.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
+    if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
   <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
   <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
   <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
@@ -1575,6 +1603,9 @@ section a.gold{text-decoration:none}
     const open = openSeat({ ...v, rules });
     const exposed = (v.exposed || []).map(checkedCard), revealed = (v.revealed || []).map(checkedCard);
     check(exposed.length === (open === null ? 0 : v.counts[open]) && revealed.length === (bury2 ? 4 : 0));
+    if (v.exchange) {
+      check(bury2 && v.owner === 0 && validExchange({ revealed, hand: v.hand.map(checkedCard) }, v.exchange));
+    }
     return {
       ...v,
       players: v.players.map(profile),
@@ -1590,12 +1621,20 @@ section a.gold{text-decoration:none}
   function createMatch(players, publish, mode) {
     let s = deal({ mode }), revision = 0, timer2, deadline = 0, stopped = false;
     const confirmed = players.map(() => 0);
-    let retry;
+    let retry, exchange2;
+    function draft(seat2, rev, choice) {
+      if (stopped || !exchange2 || rev !== revision || seat2 !== s.owner || !players[seat2] || Date.now() >= deadline) return false;
+      if (!validExchange(viewFor(s, seat2), choice)) return false;
+      exchange2 = { picked: [...choice.picked], discard: [...choice.discard] };
+      return true;
+    }
     function ack(seat2, seen) {
       if (seen === revision) confirmed[seat2] = seen;
     }
     function publishState(seat2) {
-      publish(seat2, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data: project(s, seat2, players) });
+      const data = project(s, seat2, players);
+      if (exchange2 && seat2 === s.owner) data.exchange = exchange2;
+      publish(seat2, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data });
     }
     function sync(missingOnly = false) {
       clearTimeout(retry);
@@ -1617,6 +1656,7 @@ section a.gold{text-decoration:none}
       clearTimeout(timer2);
       revision++;
       const seat2 = controller(s);
+      exchange2 = s.phase === "bury" && players[seat2] ? newExchange() : null;
       let delay = 0, act;
       if (s.phase === "collect") {
         const cut = detectCut(s.trick, s.trump, s.hands.length);
@@ -1625,7 +1665,7 @@ section a.gold{text-decoration:none}
         act = () => actions(s)[0];
       } else if (s.phase !== "result") {
         delay = players[seat2] ? turnPlan(s.phase).ms : s.phase === "bury" ? 3e3 : 800;
-        act = () => (players[seat2] ? timeoutMove : choose)(viewFor(s, s.turn), actions(s));
+        act = () => (players[seat2] || exchange2 ? timeoutMove : choose)(viewFor(s, s.turn), actions(s), exchange2);
       }
       deadline = Date.now() + delay;
       if (act) timer2 = setTimeout(() => advance2(act()), delay);
@@ -1637,16 +1677,17 @@ section a.gold{text-decoration:none}
         if (Number.isSafeInteger(rev) && rev < revision && seat2 !== 0) publishState(seat2);
         return;
       }
+      if (exchange2 && Date.now() >= deadline) return;
       if (seat2 === 0 && s.phase === "result" && action?.type === "next") {
         s = s.winners.length ? deal({ mode }) : nextDeal(s);
         schedule();
       } else if (allowed(s, seat2, revision, rev, action)) advance2({ type: action.type, value: action.value });
     }
     function changed(seat2) {
-      if (controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") schedule();
+      if (!exchange2 && controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") schedule();
       else sync();
     }
-    return { start: schedule, move, changed, sync, ack, stop() {
+    return { start: schedule, move, draft, changed, sync, ack, stop() {
       stopped = true;
       clearTimeout(timer2);
       clearTimeout(retry);
@@ -1831,7 +1872,7 @@ section a.gold{text-decoration:none}
     document.body.append(root);
     let rules = getMode(url.searchParams.get("mod"));
     const players = Array(rules.seats).fill(null), connections = /* @__PURE__ */ new Map(), tokens = /* @__PURE__ */ new Map();
-    let pendingMove;
+    let pendingMove, draftTimer, draftNumber = 0;
     let peer, match, channel, me, invite, deadline, closed = false, playing = false, revision = 0;
     const get = (selector) => root.querySelector(selector);
     const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
@@ -1845,6 +1886,7 @@ section a.gold{text-decoration:none}
     function stop() {
       closed = true;
       clearTimeout(pendingMove);
+      clearTimeout(draftTimer);
       clearTimeout(deadline);
       match?.stop();
       peer?.destroy();
@@ -1906,6 +1948,7 @@ section a.gold{text-decoration:none}
     }
     function receive(m) {
       if (closed) return;
+      if (m.kind === "saved" && m.revision === revision && m.number === draftNumber) clearTimeout(draftTimer);
       if (m.kind === "refused") return fail(m.full ? "T\xFCm koltuklar dolu." : "Bu ma\xE7 ba\u015Flad\u0131. Yeni bir masa daveti iste.");
       if (m.kind === "lobby" && !playing) {
         const mode = getMode(m.mode);
@@ -1920,7 +1963,10 @@ section a.gold{text-decoration:none}
         clearTimeout(deadline);
         const s = restore(m.data);
         const fresh = revision !== m.revision;
-        if (fresh) clearTimeout(pendingMove);
+        if (fresh) {
+          clearTimeout(pendingMove);
+          clearTimeout(draftTimer);
+        }
         revision = m.revision;
         playing = true;
         root.hidden = true;
@@ -1966,6 +2012,9 @@ section a.gold{text-decoration:none}
             else send(c, lobbyData());
           }
           if (connections.get(seat2) === c && m.kind === "ack") match?.ack(seat2, m.revision);
+          if (connections.get(seat2) === c && m.kind === "draft" && Number.isSafeInteger(m.number) && match?.draft(seat2, m.revision, m.value)) {
+            send(c, { kind: "saved", revision: m.revision, number: m.number });
+          }
           if (connections.get(seat2) === c && m.kind === "move") match?.move(seat2, m.revision, m.action);
           return;
         }
@@ -2107,7 +2156,22 @@ section a.gold{text-decoration:none}
     window.addEventListener("pagehide", (e) => {
       if (!e.persisted) stop();
     });
-    return { move(action) {
+    return { draft(value) {
+      if (!playing || closed) return;
+      if (host) {
+        match.draft(0, revision, value);
+        return;
+      }
+      clearTimeout(draftTimer);
+      const message = { kind: "draft", revision, number: ++draftNumber, value: { picked: [...value.picked], discard: [...value.discard] } };
+      const save2 = () => {
+        if (closed || message.revision !== revision || message.number !== draftNumber) return;
+        if (relay) peer.send(message);
+        else send(channel, message);
+        draftTimer = setTimeout(save2, 1200);
+      };
+      save2();
+    }, move(action) {
       if (!playing || closed) return;
       if (host) match.move(0, revision, action);
       else {
@@ -2164,7 +2228,6 @@ section a.gold{text-decoration:none}
   var loading = hosted;
   var room;
   var connected = false;
-  var newExchange = () => ({ picked: [], discard: [] });
   var exchange = newExchange();
   var selectedMode;
   var sounds = { bury: 440, bid: 387, trump: 660, play: 285, collect: 507 };
@@ -2172,12 +2235,12 @@ section a.gold{text-decoration:none}
     paint: paintClock,
     warn: (n) => tone(n === 1 ? 950 : 740, prefs.sound),
     expire: () => {
-      if (!online) advance(timeoutMove(viewFor(state, state.turn), actions(state)));
+      if (!online) advance(timeoutMove(viewFor(state, state.turn), actions(state), exchange));
     }
   });
   function receiveTable(next2, host2, fresh, remaining) {
     if (fresh) {
-      exchange = newExchange();
+      exchange = next2.exchange ?? newExchange();
       clock.stop();
       gather.clear();
       if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
@@ -2278,20 +2341,23 @@ section a.gold{text-decoration:none}
     pick = state.rules.min;
     openPanel(null);
   }
+  function refreshExchange() {
+    if (online) room.draft(exchange);
+    render(state, prefs, pick, exchange);
+  }
   function takeCards(ids) {
     if (state.phase !== "bury" || controller(state) !== 0) return;
     const origins = ids.map((id) => ({ id, box: el("action").querySelector('[data-take="' + id + '"]').getBoundingClientRect() }));
     exchange.picked.push(...ids);
-    render(state, prefs, pick, exchange);
+    refreshExchange();
     moveToHand(origins);
     tone(520, prefs.sound);
   }
   var controls = {
     takeAll: () => takeCards(state.revealed.map((c) => c.id).filter((id) => !exchange.picked.includes(id))),
     bury: () => {
-      if (state.phase !== "bury" || controller(state) !== 0 || !exchange.picked.length || exchange.discard.length !== exchange.picked.length) return;
-      const remaining = state.revealed.filter((c) => !exchange.picked.includes(c.id));
-      advance({ type: "bury", value: [...exchange.discard, ...remaining.map((c) => c.id)] });
+      if (state.phase !== "bury" || controller(state) !== 0 || exchange.discard.length !== exchange.picked.length) return;
+      advance(finishExchange(viewFor(state, 0), exchange));
     },
     offer: () => advance({ type: "bid", value: pick }),
     pass: () => advance({ type: "bid", value: 0 }),
@@ -2360,7 +2426,7 @@ section a.gold{text-decoration:none}
         exchange.discard = discard.filter((id) => id !== undo).slice(0, exchange.picked.length);
       } else if (discard.includes(card2)) exchange.discard = discard.filter((id) => id !== card2);
       else if (discard.length < picked.length) discard.push(card2);
-      render(state, prefs, pick, exchange);
+      refreshExchange();
       return;
     }
     if (card2) advance({ type: "play", value: card2 });
