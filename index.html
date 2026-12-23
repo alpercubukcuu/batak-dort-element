@@ -269,17 +269,45 @@ section a.gold{text-decoration:none}
 .open-hand button:last-child{flex:none;width:94px}
 .open-hand .locked img{filter:brightness(.45)}
 .open-hand .valid:hover{z-index:2}
-.exposed .rack2{display:none}
-.exposed .seat2{left:311px;top:151px;z-index:2}
+[data-open="2"] .seat2{left:311px;top:151px;z-index:2}
 .vertical .open-hand{top:115px}
 .vertical .open-hand b{font-size:24px;margin-bottom:6px}
 .vertical .open-hand button{height:138px}
 .vertical .open-hand img{width:92px;height:138px}
-.vertical.exposed .seat2{left:390px;top:330px}
-.vertical.exposed .seat2 .portrait{position:absolute;left:50%;top:50%;width:1px;height:1px;opacity:0}
-.vertical.exposed .seat2 .name{margin:0}
-.vertical.exposed .seat2{width:max-content}
-.vertical.exposed .play2{--dy:-64px}
+.vertical[data-open="2"] .seat2{left:390px;top:330px}
+.vertical[data-open="2"] .seat2 .portrait{position:absolute;left:50%;top:50%;width:1px;height:1px;opacity:0}
+.vertical[data-open="2"] .seat2 .name{margin:0}
+.vertical[data-open="2"] .seat2{width:max-content}
+.vertical[data-open="2"] .play2{--dy:-64px}
+/* Only the bidder's partner replaces a rack. Defenders keep their partner opposite. */
+#board:is([data-open="1"],[data-open="3"]){--open-width:84px;--open-step:66px;--open-cols:2;--open-gap:6px;--open-inset:32px}
+#board[data-open="3"] .open-hand{left:var(--open-inset)}
+#board[data-open="1"] .open-hand{left:auto;right:var(--open-inset)}
+:is([data-open="1"],[data-open="3"]) .open-hand{
+  top:435px;transform:translateY(-50%);pointer-events:none;
+  width:calc((var(--open-width) + var(--open-gap))*var(--open-cols) - var(--open-gap))
+}
+:is([data-open="1"],[data-open="3"]) .open-hand b{
+  display:block;padding:6px 4px;line-height:1.1;font-size:18px;color:#f1d29f;
+  background:#171121ed;border:1px solid #f2c78099;border-radius:9px
+}
+.open-hand b span{display:block;font-size:22px;color:#fff2dd;overflow:hidden;text-overflow:ellipsis}
+:is([data-open="1"],[data-open="3"]) .open-hand .row{
+  display:grid;width:auto;grid-template-columns:repeat(var(--open-cols),var(--open-width));
+  column-gap:var(--open-gap);grid-auto-rows:var(--open-step);align-items:start;
+  padding-bottom:calc(var(--open-width)*1.5 - var(--open-step))
+}
+:is([data-open="1"],[data-open="3"]) .open-hand :is(button,img){width:var(--open-width);height:calc(var(--open-width)*1.5)}
+:is([data-open="1"],[data-open="3"]) .open-hand button{justify-self:center}
+#board.vertical:is([data-open="1"],[data-open="3"]){--open-width:62px;--open-step:clamp(33px,calc((var(--middle) - 380px)/3),86px);--open-cols:4;--open-gap:3px;--open-inset:12px}
+.vertical:is([data-open="1"],[data-open="3"]) .open-hand{top:max(120px,calc(var(--middle) - 520px));transform:none}
+#board:not(.vertical)[data-open="1"] .seat1{left:1220px}
+#board:not(.vertical)[data-open="3"] .seat3{left:380px}
+.vertical:is([data-open="1"],[data-open="3"]) .open-hand b{font-size:21px;line-height:1;padding:5px}
+.vertical:is([data-open="1"],[data-open="3"]) .open-hand b span{font-size:25px}
+.vertical:is([data-open="1"],[data-open="3"]) .rack2{display:block;top:157px;left:390px;transform:rotate(180deg) scale(.48)}
+.vertical:is([data-open="1"],[data-open="3"]) .seat2{top:230px}
+#board.vertical:is([data-open="1"],[data-open="3"]) .seat2 .name{max-width:222px;font-size:22px;flex-wrap:wrap;padding:4px 9px;gap:4px}
 @media(hover:none){.open-hand .valid:hover{z-index:auto}}
 
 [data-mode=buried] .reserve .rack2{display:block;left:50%;top:126px;transform:rotate(0) scale(.92)}
@@ -862,7 +890,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   function openHand(v, legal) {
     if (!v.open || !v.exposed.length) return "";
     const control = v.phase === "play" && v.owner === 0 && v.turn === v.open;
-    const text = seatName(v.open) + " \xB7 A\xE7\u0131k el";
+    const text = v.open === 2 ? seatName(v.open) + " \xB7 A\xE7\u0131k el" : "<span>" + seatName(v.open) + "</span>A\xE7\u0131k el";
     const buttons = v.exposed.map((c) => {
       const ok = control && legal.some((m) => m.value === c.id);
       return '<button data-card="' + c.id + '" class="' + (ok ? "valid" : control ? "locked" : "") + '" ' + (ok ? "" : "disabled") + ">" + face(c) + "</button>";
@@ -989,7 +1017,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     board.dataset.trump = v.trump ?? "";
     board.dataset.phase = v.phase;
     board.dataset.mode = v.mode;
-    board.classList.toggle("exposed", v.open > 0 && v.exposed.length > 0);
+    board.dataset.open = v.open > 0 && v.exposed.length ? String(v.open) : "";
     board.classList.toggle("connected", !!s.players);
     board.style.setProperty("--tone", elements[v.trump]?.color || "#ffdb91");
     el("land").style.backgroundImage = 'url("' + art2["masa" + prefs2.table] + '")';
