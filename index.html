@@ -1528,6 +1528,9 @@ section a.gold{text-decoration:none}
     function ack(seat2, seen) {
       if (seen === revision) confirmed[seat2] = seen;
     }
+    function publishState(seat2) {
+      publish(seat2, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data: project(s, seat2, players) });
+    }
     function sync(missingOnly = false) {
       clearTimeout(retry);
       if (stopped) return;
@@ -1536,7 +1539,7 @@ section a.gold{text-decoration:none}
         if (!p) return;
         const missing = i > 0 && confirmed[i] !== revision;
         if (missing) waiting = true;
-        if (!missingOnly || missing) publish(i, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data: project(s, i, players) });
+        if (!missingOnly || missing) publishState(i);
       });
       if (waiting) retry = setTimeout(() => sync(true), 3e3);
     }
@@ -1563,7 +1566,11 @@ section a.gold{text-decoration:none}
       sync();
     }
     function move(seat2, rev, action) {
-      if (stopped || !players[seat2] || rev !== revision) return;
+      if (stopped || !players[seat2]) return;
+      if (rev !== revision) {
+        if (Number.isSafeInteger(rev) && rev < revision && seat2 !== 0) publishState(seat2);
+        return;
+      }
       if (seat2 === 0 && s.phase === "result" && action?.type === "next") {
         s = s.winners.length ? deal({ mode }) : nextDeal(s);
         schedule();
@@ -1754,6 +1761,7 @@ section a.gold{text-decoration:none}
     document.body.append(root);
     let rules = getMode(url.searchParams.get("mod"));
     const players = Array(rules.seats).fill(null), connections = /* @__PURE__ */ new Map(), tokens = /* @__PURE__ */ new Map();
+    let pendingMove;
     let peer, match, channel, me, invite, deadline, closed = false, playing = false, revision = 0;
     const get = (selector) => root.querySelector(selector);
     const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
@@ -1766,6 +1774,7 @@ section a.gold{text-decoration:none}
     }
     function stop() {
       closed = true;
+      clearTimeout(pendingMove);
       clearTimeout(deadline);
       match?.stop();
       peer?.destroy();
@@ -1838,6 +1847,7 @@ section a.gold{text-decoration:none}
         clearTimeout(deadline);
         const s = restore(m.data);
         const fresh = revision !== m.revision;
+        if (fresh) clearTimeout(pendingMove);
         revision = m.revision;
         playing = true;
         root.hidden = true;
@@ -2026,8 +2036,17 @@ section a.gold{text-decoration:none}
     return { move(action) {
       if (!playing || closed) return;
       if (host) match.move(0, revision, action);
-      else if (relay) peer.send({ kind: "move", action, revision });
-      else send(channel, { kind: "move", action, revision });
+      else {
+        clearTimeout(pendingMove);
+        const message = { kind: "move", action, revision };
+        const submit = () => {
+          if (closed || revision !== message.revision) return;
+          if (relay) peer.send(message);
+          else send(channel, message);
+          pendingMove = setTimeout(submit, 1800);
+        };
+        submit();
+      }
     } };
   }
 
