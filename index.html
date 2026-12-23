@@ -433,6 +433,35 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   .room-card form #solo{grid-area:5 / 1;margin:10px 0 0}
   .room-card form:has(.mode-options) #connect{grid-area:5 / 2;margin-top:10px}
 }
+
+/* Personal deck choice is independent of the rules selected for the table. */
+.deck-picker{border-top:1px solid #f0d3ff26;padding-top:18px;position:relative}
+.deck-picker h3{font-size:26px;margin:0 0 14px;color:#ffe6b6;font-weight:600}
+.deck-picker>div{display:flex;gap:12px}
+.deck-picker button{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;padding:14px 4px 10px;background:#282235;color:#f6e9d9;border:2px solid #584a62;border-radius:14px;font-size:24px;line-height:1.2;font-weight:650}
+.deck-picker button[aria-pressed=true]{border-color:#ffce7f;color:var(--gold);background:linear-gradient(145deg,#523934,#30212b)}
+.deck-picker button span{position:relative;width:76px;height:64px;display:block}
+.deck-picker img{position:absolute;width:42px;height:63px;top:0;left:4px;transform:rotate(-12deg);border-radius:4px;box-shadow:0 1px 5px #0008}
+.deck-picker img+img{left:30px;transform:rotate(10deg)}
+.deck-picker small{display:block;font-size:20px;color:var(--gold);margin-top:8px}
+.deck-picker small:empty{display:none}
+.settings-panel .preferences .setting{min-height:90px}
+.vertical .settings-panel .preferences .setting{min-height:91px}
+.vertical .deck-picker{display:flex;align-items:center;justify-content:space-between;padding-top:14px;gap:14px;flex-wrap:wrap}
+.vertical .deck-picker h3{font-size:31px;margin:0}
+.vertical .deck-picker>div{flex:1}
+.vertical .deck-picker button{flex-direction:row;font-size:28px;padding:14px 6px;gap:4px}
+.vertical .deck-picker button span{transform:scale(.85)}
+.vertical .deck-picker small{flex-basis:100%;font-size:25px;margin-top:0}
+.vertical .settings{gap:20px}
+.vertical .preferences{padding-top:16px}
+
+/* Light paper keeps black suits readable even on the night table. */
+[data-style=standard] .sign{background:#fffefa;border:1px solid #cda766;padding:5px;border-radius:9px;filter:none;box-shadow:0 2px 6px #0b061a70}
+[data-style=standard] .element .sign{width:62px;height:62px;padding:8px}
+.vertical[data-style=standard] .element .sign{width:78px;height:78px}
+[data-style=standard]:is([data-trump="1"],[data-trump="2"]) :is(#magic,#impact){filter:grayscale(1)}
+[data-style=standard]:is([data-trump="0"],[data-trump="3"]) :is(#magic,#impact){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(310deg)}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -441,7 +470,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
 <div id="action" aria-live="polite"></div><div id="me"></div><div id="corners"></div>
 <div id="layer" hidden></div></main>
 
-<script>const images={"Ates-10":"./assets/Ates-10.jpg","Ates-2":"./assets/Ates-2.jpg","Ates-3":"./assets/Ates-3.jpg","Ates-4":"./assets/Ates-4.jpg","Ates-5":"./assets/Ates-5.jpg","Ates-6":"./assets/Ates-6.jpg","Ates-7":"./assets/Ates-7.jpg","Ates-8":"./assets/Ates-8.jpg","Ates-9":"./assets/Ates-9.jpg","Ates-A":"./assets/Ates-A.jpg","Ates-J":"./assets/Ates-J.jpg","Ates-K":"./assets/Ates-K.jpg","Ates-Q":"./assets/Ates-Q.jpg","Buz-10":"./assets/Buz-10.jpg","Buz-2":"./assets/Buz-2.jpg","Buz-3":"./assets/Buz-3.jpg","Buz-4":"./assets/Buz-4.jpg","Buz-5":"./assets/Buz-5.jpg","Buz-6":"./assets/Buz-6.jpg","Buz-7":"./assets/Buz-7.jpg","Buz-8":"./assets/Buz-8.jpg","Buz-9":"./assets/Buz-9.jpg","Buz-A":"./assets/Buz-A.jpg","Buz-J":"./assets/Buz-J.jpg","Buz-K":"./assets/Buz-K.jpg","Buz-Q":"./assets/Buz-Q.jpg","Golge-10":"./assets/Golge-10.jpg","Golge-2":"./assets/Golge-2.jpg","Golge-3":"./assets/Golge-3.jpg","Golge-4":"./assets/Golge-4.jpg","Golge-5":"./assets/Golge-5.jpg","Golge-6":"./assets/Golge-6.jpg","Golge-7":"./assets/Golge-7.jpg","Golge-8":"./assets/Golge-8.jpg","Golge-9":"./assets/Golge-9.jpg","Golge-A":"./assets/Golge-A.jpg","Golge-J":"./assets/Golge-J.jpg","Golge-K":"./assets/Golge-K.jpg","Golge-Q":"./assets/Golge-Q.jpg","Yildirim-10":"./assets/Yildirim-10.jpg","Yildirim-2":"./assets/Yildirim-2.jpg","Yildirim-3":"./assets/Yildirim-3.jpg","Yildirim-4":"./assets/Yildirim-4.jpg","Yildirim-5":"./assets/Yildirim-5.jpg","Yildirim-6":"./assets/Yildirim-6.jpg","Yildirim-7":"./assets/Yildirim-7.jpg","Yildirim-8":"./assets/Yildirim-8.jpg","Yildirim-9":"./assets/Yildirim-9.jpg","Yildirim-A":"./assets/Yildirim-A.jpg","Yildirim-J":"./assets/Yildirim-J.jpg","Yildirim-K":"./assets/Yildirim-K.jpg","Yildirim-Q":"./assets/Yildirim-Q.jpg","impact-0":"./assets/impact-0.png","impact-1":"./assets/impact-1.png","impact-2":"./assets/impact-2.png","impact-3":"./assets/impact-3.png","masa0":"./assets/masa0.jpg","masa1":"./assets/masa1.jpg","masa2":"./assets/masa2.jpg"};
+<script>const images={"Ates-10":"./assets/Ates-10.jpg","Ates-2":"./assets/Ates-2.jpg","Ates-3":"./assets/Ates-3.jpg","Ates-4":"./assets/Ates-4.jpg","Ates-5":"./assets/Ates-5.jpg","Ates-6":"./assets/Ates-6.jpg","Ates-7":"./assets/Ates-7.jpg","Ates-8":"./assets/Ates-8.jpg","Ates-9":"./assets/Ates-9.jpg","Ates-A":"./assets/Ates-A.jpg","Ates-J":"./assets/Ates-J.jpg","Ates-K":"./assets/Ates-K.jpg","Ates-Q":"./assets/Ates-Q.jpg","Buz-10":"./assets/Buz-10.jpg","Buz-2":"./assets/Buz-2.jpg","Buz-3":"./assets/Buz-3.jpg","Buz-4":"./assets/Buz-4.jpg","Buz-5":"./assets/Buz-5.jpg","Buz-6":"./assets/Buz-6.jpg","Buz-7":"./assets/Buz-7.jpg","Buz-8":"./assets/Buz-8.jpg","Buz-9":"./assets/Buz-9.jpg","Buz-A":"./assets/Buz-A.jpg","Buz-J":"./assets/Buz-J.jpg","Buz-K":"./assets/Buz-K.jpg","Buz-Q":"./assets/Buz-Q.jpg","Golge-10":"./assets/Golge-10.jpg","Golge-2":"./assets/Golge-2.jpg","Golge-3":"./assets/Golge-3.jpg","Golge-4":"./assets/Golge-4.jpg","Golge-5":"./assets/Golge-5.jpg","Golge-6":"./assets/Golge-6.jpg","Golge-7":"./assets/Golge-7.jpg","Golge-8":"./assets/Golge-8.jpg","Golge-9":"./assets/Golge-9.jpg","Golge-A":"./assets/Golge-A.jpg","Golge-J":"./assets/Golge-J.jpg","Golge-K":"./assets/Golge-K.jpg","Golge-Q":"./assets/Golge-Q.jpg","Karo-10":"./assets/Karo-10.jpg","Karo-2":"./assets/Karo-2.jpg","Karo-3":"./assets/Karo-3.jpg","Karo-4":"./assets/Karo-4.jpg","Karo-5":"./assets/Karo-5.jpg","Karo-6":"./assets/Karo-6.jpg","Karo-7":"./assets/Karo-7.jpg","Karo-8":"./assets/Karo-8.jpg","Karo-9":"./assets/Karo-9.jpg","Karo-A":"./assets/Karo-A.jpg","Karo-J":"./assets/Karo-J.jpg","Karo-K":"./assets/Karo-K.jpg","Karo-Q":"./assets/Karo-Q.jpg","Kupa-10":"./assets/Kupa-10.jpg","Kupa-2":"./assets/Kupa-2.jpg","Kupa-3":"./assets/Kupa-3.jpg","Kupa-4":"./assets/Kupa-4.jpg","Kupa-5":"./assets/Kupa-5.jpg","Kupa-6":"./assets/Kupa-6.jpg","Kupa-7":"./assets/Kupa-7.jpg","Kupa-8":"./assets/Kupa-8.jpg","Kupa-9":"./assets/Kupa-9.jpg","Kupa-A":"./assets/Kupa-A.jpg","Kupa-J":"./assets/Kupa-J.jpg","Kupa-K":"./assets/Kupa-K.jpg","Kupa-Q":"./assets/Kupa-Q.jpg","Maca-10":"./assets/Maca-10.jpg","Maca-2":"./assets/Maca-2.jpg","Maca-3":"./assets/Maca-3.jpg","Maca-4":"./assets/Maca-4.jpg","Maca-5":"./assets/Maca-5.jpg","Maca-6":"./assets/Maca-6.jpg","Maca-7":"./assets/Maca-7.jpg","Maca-8":"./assets/Maca-8.jpg","Maca-9":"./assets/Maca-9.jpg","Maca-A":"./assets/Maca-A.jpg","Maca-J":"./assets/Maca-J.jpg","Maca-K":"./assets/Maca-K.jpg","Maca-Q":"./assets/Maca-Q.jpg","Sinek-10":"./assets/Sinek-10.jpg","Sinek-2":"./assets/Sinek-2.jpg","Sinek-3":"./assets/Sinek-3.jpg","Sinek-4":"./assets/Sinek-4.jpg","Sinek-5":"./assets/Sinek-5.jpg","Sinek-6":"./assets/Sinek-6.jpg","Sinek-7":"./assets/Sinek-7.jpg","Sinek-8":"./assets/Sinek-8.jpg","Sinek-9":"./assets/Sinek-9.jpg","Sinek-A":"./assets/Sinek-A.jpg","Sinek-J":"./assets/Sinek-J.jpg","Sinek-K":"./assets/Sinek-K.jpg","Sinek-Q":"./assets/Sinek-Q.jpg","Yildirim-10":"./assets/Yildirim-10.jpg","Yildirim-2":"./assets/Yildirim-2.jpg","Yildirim-3":"./assets/Yildirim-3.jpg","Yildirim-4":"./assets/Yildirim-4.jpg","Yildirim-5":"./assets/Yildirim-5.jpg","Yildirim-6":"./assets/Yildirim-6.jpg","Yildirim-7":"./assets/Yildirim-7.jpg","Yildirim-8":"./assets/Yildirim-8.jpg","Yildirim-9":"./assets/Yildirim-9.jpg","Yildirim-A":"./assets/Yildirim-A.jpg","Yildirim-J":"./assets/Yildirim-J.jpg","Yildirim-K":"./assets/Yildirim-K.jpg","Yildirim-Q":"./assets/Yildirim-Q.jpg","impact-0":"./assets/impact-0.png","impact-1":"./assets/impact-1.png","impact-2":"./assets/impact-2.png","impact-3":"./assets/impact-3.png","masa0":"./assets/masa0.jpg","masa1":"./assets/masa1.jpg","masa2":"./assets/masa2.jpg"};
 (() => {
   // src/exchange.mjs
   var newExchange = () => ({ picked: [], discard: [] });
@@ -788,6 +817,15 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     teams: "\u0130ki\u015Ferli tak\u0131mlarla oyna. \u0130haleyi kazan\u0131rsan orta\u011F\u0131n\u0131n a\xE7\u0131k kartlar\u0131n\u0131 da sen oynars\u0131n."
   };
 
+  // src/standard.mjs
+  var standard = [
+    { name: "Kupa", file: "Kupa", ink: "#c91035", color: "#ff7182", path: "M50 94C43 83 3 59 3 30C3 3 35 -4 50 20C65 -4 97 3 97 30C97 59 57 83 50 94Z" },
+    { name: "Ma\xE7a", file: "Maca", ink: "#141724", color: "#efece5", path: "M50 2C41 17 4 38 4 60C4 85 34 89 46 70Q45 87 32 96H68Q55 87 54 70C66 89 96 85 96 60C96 38 59 17 50 2Z" },
+    { name: "Sinek", file: "Sinek", ink: "#141724", color: "#efece5", path: "M43 44C18 29 30 3 50 3S82 29 57 44C83 29 102 51 94 70C86 88 63 86 54 69Q55 88 68 96H32Q45 88 46 69C37 86 14 88 6 70C-2 51 17 29 43 44Z" },
+    { name: "Karo", file: "Karo", ink: "#c91035", color: "#ff7182", path: "M50 1Q68 29 90 50Q68 71 50 99Q32 71 10 50Q32 29 50 1Z" }
+  ];
+  var faceId = (c, style) => style === "standard" ? standard[c.suit].file + "-" + ranks[c.rank - 2] : c.id;
+
   // src/art.mjs
   var art2 = Object.fromEntries(Object.entries(images).map(([id, data]) => {
     if (data.startsWith("./assets/")) return [id, data];
@@ -807,8 +845,23 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     ["Aras", "Yildirim-A", 0.5, 0.145],
     ["Yuna", "Buz-A", 0.49, 0.215]
   ];
-  var cardName = (c) => elements[c.suit].name + " " + ranks[c.rank - 2];
-  var mark = (i) => '<svg viewBox="' + (i === 3 ? "0 0 1024 1340" : "0 0 1024 1024") + '" class="sign" style="color:' + elements[i].color + '"><path fill="currentColor" d="' + elements[i].path + '"/></svg>';
+  function makeDeck(id, title, suits2) {
+    return {
+      id,
+      title,
+      suits: suits2,
+      image: (c) => art2[faceId(c, id)],
+      name: (c) => suits2[c.suit].name + " " + ranks[c.rank - 2],
+      mark: (i) => {
+        const suit = suits2[i];
+        const bounds = id === "standard" ? "0 0 100 100" : i === 3 ? "0 0 1024 1340" : "0 0 1024 1024";
+        return `<svg aria-hidden="true" viewBox="${bounds}" class="sign" style="color:${suit.ink || suit.color}"><path fill="currentColor" d="${suit.path}"/></svg>`;
+      }
+    };
+  }
+  var decks = [makeDeck("elements", "Element", elements), makeDeck("standard", "\u0130skambil", standard)];
+  var getDeck = (id) => decks.find((d) => d.id === id) ?? decks[0];
+  var mark = decks[0].mark;
   var lines = {
     sound: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
     effects: "M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5z M19 2v6m-3-3h6 M20 17v4m-2-2h4",
@@ -832,10 +885,11 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   // src/view.mjs
   var el = (id) => document.getElementById(id);
   var roster = people;
+  var pack = getDeck();
   var seatName = (i) => roster[i][0];
   var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
   var nav = (key, label2) => ui(key, icon(key), "nav", label2);
-  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${art2[c.id]}" alt="${cardName(c)}">`;
+  var face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${pack.image(c)}" alt="${pack.name(c)}">`;
   var label = (txt) => `<div class="eyebrow">${txt}</div>`;
   function paintClock(n, ratio) {
     const portrait = el("me").querySelector(".portrait");
@@ -884,7 +938,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       const ok = shown && allowed2.has(c.id);
       const chosen = selection.includes(c.id);
       const cls = [chosen ? "marked" : "", ok ? "valid" : "", shown && !ok ? "locked" : "", c.suit === v.trump ? "power" : ""].join(" ");
-      return `<button class="face ${cls}" data-card="${c.id}" aria-label="${cardName(c)}" ${bury2 ? 'aria-pressed="' + chosen + '"' : ok ? "" : "disabled"} style="${mobile}--x:${k * stride}px;--y:${k * k * (v.hand.length > 13 ? 0.61 : 1.48)}px;--r:${k * (v.hand.length > 13 ? 1.46 : 2.22)}deg;--width:${i === v.hand.length - 1 ? 143 : Math.min(143, stride)}px">${face(c)}</button>`;
+      return `<button class="face ${cls}" data-card="${c.id}" aria-label="${pack.name(c)}" ${bury2 ? 'aria-pressed="' + chosen + '"' : ok ? "" : "disabled"} style="${mobile}--x:${k * stride}px;--y:${k * k * (v.hand.length > 13 ? 0.61 : 1.48)}px;--r:${k * (v.hand.length > 13 ? 1.46 : 2.22)}deg;--width:${i === v.hand.length - 1 ? 143 : Math.min(143, stride)}px">${face(c)}</button>`;
     }).join("");
   }
   function openHand(v, legal) {
@@ -917,7 +971,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     if (v.phase === "bury") {
       if (!own) return label("A\xE7\u0131lan kartlar") + '<div class="row reveal">' + v.revealed.map((c) => face(c)).join("") + "</div><p>" + name + " kart de\u011Fi\u015Ftiriyor\u2026</p>";
       const left = remainingCards(v.revealed, picked);
-      const cards = left.map((c) => `<button data-take="${c.id}" aria-label="${cardName(c)} kart\u0131n\u0131 eline al">${face(c)}</button>`).join("");
+      const cards = left.map((c) => `<button data-take="${c.id}" aria-label="${pack.name(c)} kart\u0131n\u0131 eline al">${face(c)}</button>`).join("");
       const summary = label("Ortada " + left.length + " \xB7 Elinde " + v.hand.length);
       const reveal = cards ? '<div class="row reveal">' + cards + "</div>" : '<div class="empty-kitty">T\xFCm kartlar elinde</div>';
       const undo = picked.length ? `<button class="secondary" data-undo="${picked.at(-1)}">\u21B6 Geri al</button>` : "";
@@ -934,7 +988,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       return label(v.bid ? "En y\xFCksek teklif  \xB7  " + line : "\u0130hale") + '<h1>Ka\xE7 el al\u0131rs\u0131n?</h1><div class="row bids">' + bids + '</div><div class="row commands">' + ui("pass", "Pas", "secondary") + ui("offer", pick2 + " teklif et " + icon("right"), "gold") + "</div>";
     }
     if (v.phase === "trump") {
-      const options = elements.map((e, i) => `<button class="element" data-trump="${i}" style="--ink:${e.color}">${mark(i)}${e.name}<small>${v.hand.filter((c) => c.suit === i).length} kart</small></button>`).join("");
+      const options = pack.suits.map((e, i) => `<button class="element" data-trump="${i}" style="--ink:${e.color}">${pack.mark(i)}${e.name}<small>${v.hand.filter((c) => c.suit === i).length} kart</small></button>`).join("");
       return label("\u0130hale \xB7 " + v.bid + " el") + "<h1>" + (own ? "Kozunu se\xE7" : name + " koz se\xE7iyor\u2026") + "</h1>" + (own ? '<div class="row">' + options + "</div>" : "");
     }
     return "";
@@ -957,9 +1011,9 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const led = v.trick[0].card.suit;
     if (suit !== led && suit !== v.trump) return "S\u0131ra sende \xB7 Serbest kart";
     const leader = winningPlay(v.trick, v.trump).card;
-    if (suit === led && leader.suit !== led) return "Koz at\u0131ld\u0131 \xB7 \u0130stedi\u011Fin " + elements[led].name + " kart\u0131n\u0131 oyna";
+    if (suit === led && leader.suit !== led) return "Koz at\u0131ld\u0131 \xB7 \u0130stedi\u011Fin " + pack.suits[led].name + " kart\u0131n\u0131 oyna";
     const mustRaise = leader.suit === suit && allowed2.every((c) => c.rank > leader.rank);
-    return "S\u0131ra sende \xB7 " + elements[suit].name + (mustRaise ? " y\xFCkselt" : " oyna");
+    return "S\u0131ra sende \xB7 " + pack.suits[suit].name + (mustRaise ? " y\xFCkselt" : " oyna");
   }
   function capturePlay(v, board) {
     const play = v.trick.at(-1);
@@ -1000,11 +1054,17 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       <div class="flipbody">${face(c)}<div class="back" aria-hidden="true">${star}</div></div>
     </div>`);
       const node = box.querySelector(".play" + i);
+      const image = node.querySelector(".card");
+      if (image.getAttribute("src") !== pack.image(c)) {
+        image.src = pack.image(c);
+        image.alt = pack.name(c);
+      }
       node.classList.toggle("won", v.phase === "collect" && v.turn === i);
       if (i === origin?.seat) releaseCard(node, origin);
     }
   }
   function render(s, prefs2, pick2, exchange2 = { picked: [], discard: [] }) {
+    pack = getDeck(prefs2.deck);
     const { picked, discard: selection } = exchange2;
     const v = viewFor(s, 0), legal = controller(s) === 0 ? actions(s) : [];
     if (v.phase === "bury" && v.owner === 0) {
@@ -1014,12 +1074,13 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
     const board = el("board");
     const origin = capturePlay(v, board);
+    board.dataset.style = pack.id;
     board.dataset.trump = v.trump ?? "";
     board.dataset.phase = v.phase;
     board.dataset.mode = v.mode;
     board.dataset.open = v.open > 0 && v.exposed.length ? String(v.open) : "";
     board.classList.toggle("connected", !!s.players);
-    board.style.setProperty("--tone", elements[v.trump]?.color || "#ffdb91");
+    board.style.setProperty("--tone", pack.suits[v.trump]?.color || "#ffdb91");
     el("land").style.backgroundImage = 'url("' + art2["masa" + prefs2.table] + '")';
     el("hud").innerHTML = `<div class="brand">${modeIcon(s.rules.id)}<div><b>${v.mode === "classic" ? "Batak" : s.rules.name}</b><small>${roundLabel(s)}</small></div></div>
    ${s.players ? '<span class="live-count">\u25CF ' + s.players.filter(Boolean).length + " / " + v.counts.length + "</span>" : ""}
@@ -1027,7 +1088,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const reserve = v.mode === "buried" && v.trump === null ? '<div class="reserve" aria-label="4 kapal\u0131 kart">' + backs(4, 2) + "</div>" : "";
     el("players").innerHTML = reserve + v.counts.map((n, i) => i ? (i === v.open ? "" : backs(n, i)) + seat(v, i) : "").join("") + openHand(v, legal);
     const rack = el("hand");
-    const handKey = [selection.join(","), v.phase === "bury", v.open, v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
+    const handKey = [pack.id, selection.join(","), v.phase === "bury", v.open, v.trump, v.hand.map((c) => c.id).join(","), v.turn === 0 && v.phase === "play" ? legal.map((m) => m.value).join(",") : ""].join("|");
     if (rack.dataset.hand !== handKey) {
       rack.innerHTML = hand(v, legal, selection);
       rack.dataset.hand = handKey;
@@ -1039,7 +1100,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     } else me.innerHTML = seat(v, 0) + '<div class="prompt">' + prompt(v, legal, exchange2) + "</div>";
     me.dataset.phase = v.phase;
     renderTrick(v, origin);
-    const status = v.trump === null ? "" : `<div class="koz">${mark(v.trump)}<div><small>KOZ</small>${elements[v.trump].name}</div></div>`;
+    const status = v.trump === null ? "" : `<div class="koz">${pack.mark(v.trump)}<div><small>KOZ</small>${pack.suits[v.trump].name}</div></div>`;
     el("corners").innerHTML = status + (v.history.length ? ui("last", icon("last") + " Son el", "last") : "");
   }
   var signed = (n) => n > 0 ? "+" + n : String(n);
@@ -1066,18 +1127,22 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     if (result || key === "scores") {
       body = label(roundLabel(s)) + standings(s, result);
       if (s.rules.id !== "teams" && s.winners.length > 1) body += "<p>" + s.winners.map(seatName).join(" \xB7 ") + "</p>";
-      if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + elements[s.trump].name : "") + "</p>";
+      if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + pack.suits[s.trump].name : "") + "</p>";
       if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
     if (key === "tables") body = '<div class="row">' + venues.map((name, i) => `<button data-table="${i}" class="venue ${prefs2.table === i ? "chosen" : ""}"><img src="${art2["masa" + i]}">${name}</button>`).join("") + "</div>";
     if (key === "help") body = `<div class="guide">${s.rules.id === "buried" ? "<p><b>G\xF6mmeli</b> \xDC\xE7 ki\u015Fiye 16 kart da\u011F\u0131t\u0131l\u0131r. Koz se\xE7ilince d\xF6rt kart herkese a\xE7\u0131l\u0131r. Ortadan almak istedi\u011Fin kartlara dokun. Ald\u0131\u011F\u0131n kadar kart\u0131 elinden se\xE7ip 30 saniye i\xE7inde onayla. Masada b\u0131rakt\u0131klar\u0131nla birlikte d\xF6rt kart gizlice g\xF6m\xFCl\xFCr. S\xFCre dolunca hi\xE7 kart almad\u0131ysan ilk elin korunur. Aksi h\xE2lde se\xE7imin uygulan\u0131r. Oyun eksikleri \xF6nce koz olmayan en d\xFC\u015F\xFCk eski kartlar\u0131ndan tamamlar.</p>" : s.rules.id === "teams" ? "<p><b>E\u015Fli</b> Kar\u015F\u0131ndaki oyuncu e\u015Fin. Koz se\xE7ilince ihalecinin e\u015Finin eli herkese a\xE7\u0131l\u0131r. \u0130haleci s\u0131ra geldik\xE7e iki eli de oynar. Eller ve puanlar tak\u0131m olarak say\u0131l\u0131r.</p>" : ""}<p><b>Da\u011F\u0131t\u0131m</b> Her oyuncuya en az bir J, Q, K veya A gelmeli. Aksi h\xE2lde ihale ba\u015Flamadan t\xFCm kartlar yeniden da\u011F\u0131t\u0131l\u0131r.</p>
   <p><b>\u0130hale</b> Ka\xE7 el alaca\u011F\u0131n\u0131 s\xF6yle veya pas ge\xE7. \u0130lk teklif en az ${s.rules.min}. Pas veren geri d\xF6nemez. Herkes pas ge\xE7erse da\u011F\u0131t\u0131c\u0131n\u0131n sa\u011F\u0131ndaki oyuncuya ${s.rules.forced} kal\u0131r.</p>
-  <p><b>Koz</b> \u0130haleyi alan elementi se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer elementleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
-  <p><b>El</b> A\xE7\u0131lan elemente uy ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse a\xE7\u0131lan elementten istedi\u011Fin kart\u0131 at. O element yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan elementin en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
+  <p><b>Koz</b> \u0130haleyi alan kozu se\xE7er ve ilk kart\u0131 a\xE7ar. Koz, di\u011Fer t\xFCrleri yener. Koz k\u0131r\u0131lmadan kozla ba\u015Flayamazs\u0131n. Elinde yaln\u0131z koz kal\u0131rsa a\xE7abilirsin.</p>
+  <p><b>El</b> \u0130lk kartla ayn\u0131 t\xFCrden oyna ve m\xFCmk\xFCnse y\xFCkselt. Biri kozla kestiyse o t\xFCrden istedi\u011Fin kart\u0131 at. Elinde o t\xFCr yoksa koz at ve m\xFCmk\xFCnse \xF6nceki kozu ge\xE7. \u0130kisi de yoksa serbestsin. En y\xFCksek koz, koz yoksa a\xE7\u0131lan t\xFCr\xFCn en y\xFCksek kart\u0131 kazan\u0131r. S\u0131ralama A, K, Q, J, 10 \u2026 2.</p>
   <p><b>S\xFCre</b> \u0130halede 30, koz se\xE7iminde ve kart oynarken 20 saniyen var. S\xFCre biterse pas ge\xE7ilir, koz otomatik se\xE7ilir veya en d\xFC\u015F\xFCk ge\xE7erli kart oynan\u0131r. Tek ge\xE7erli kart\u0131n kalsa da 20 saniyen var.</p>
   <p><b>Puan</b> \u0130haleyi ald\u0131ysan teklifini tutturunca teklifin 10 kat\u0131n\u0131, fazladan her el i\xE7in 1 puan daha kazan\u0131rs\u0131n. \xD6rne\u011Fin 8 deyip 10 al\u0131rsan 82 puan kazan\u0131rs\u0131n. Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu ihale say\u0131s\u0131n\u0131n 10 kat\u0131n\u0131 kaybeder.</p>
   <p><b>Ma\xE7</b> Her turda ${s.size} el oynan\u0131r. ${s.rules.rounds} turun sonunda en y\xFCksek toplam puan kazan\u0131r. E\u015Fitlikte liderler birincili\u011Fi payla\u015F\u0131r.</p></div>`;
+    if (key === "help") {
+      const pairs = decks[0].suits.map((e, i) => e.name + " = " + decks[1].suits[i].name).join(" \xB7 ");
+      body = body.replace("</div>", `<p><b>Kart destesi</b> Ayarlar\u2019dan yaln\u0131zca kendi kart g\xF6r\xFCn\xFCm\xFCn\xFC de\u011Fi\u015Ftirebilirsin. Ayn\u0131 masada iki deste de kullan\u0131labilir.</p><p>${pairs}</p></div>`);
+    }
     if (key === "help" && s.rules.id === "teams") {
       body = body.replace("Di\u011Fer oyuncular ald\u0131klar\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan oyuncu", "Rakip tak\u0131m ald\u0131\u011F\u0131 her el i\xE7in 10 puan kazan\u0131r. Teklifini tutturamayan veya hi\xE7 el alamayan tak\u0131m");
     }
@@ -1088,6 +1153,12 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       if (!online2) options.push(["speed", "H\u0131zl\u0131 botlar", prefs2.fast]);
       const preferences2 = options.map(([key2, text, on]) => `<button type="button" role="switch" aria-checked="${on}" data-ui="${key2}" class="setting">
         ${icon(key2)}<span>${text}</span><i aria-hidden="true"></i></button>`).join("");
+      const deckOptions = decks.map((d) => {
+        const sample = [card(1, 13), card(0, 14)].map((c) => `<img src="${d.image(c)}" draggable="false" alt="">`).join("");
+        return `<button type="button" data-deck="${d.id}" aria-pressed="${d.id === pack.id}"><span aria-hidden="true">${sample}</span>${d.title}</button>`;
+      }).join("");
+      const deckPicker = `<div class="deck-picker" role="group" aria-label="Kart destesi">
+      <h3>Kart destesi</h3><div>${deckOptions}</div><small role="status"></small></div>`;
       const roomUrl = "?oda=1" + (selectedMode2 === "classic" ? "" : "&mod=" + selectedMode2);
       const create = web ? '<a class="gold" href="' + roomUrl + '">' + icon("group") + "Oda kur</a>" : "";
       const remaining = online2 && controller(s) === 0 && el("seconds")?.textContent;
@@ -1103,15 +1174,15 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       <div class="mode-note">Yeni ma\xE7 ba\u015Flat\u0131rsan mevcut ma\xE7 biter.</div>`;
       body = `<div class="settings${online2 ? " online" : ""}">
       <div class="match-options"><h2>${online2 ? "Mevcut masa" : "Oyun modu"}</h2>${game}</div>
-      <div class="preferences"><h2>Tercihler</h2>${preferences2}</div></div>`;
+      <div class="preferences"><h2>Tercihler</h2>${preferences2}${deckPicker}</div></div>`;
     }
     if (key === "leave") body = "<p>" + (s.guest ? "Yerine bir bot ge\xE7ecek." : "Masa kapanacak ve t\xFCm oyuncular ayr\u0131lacak.") + '</p><div class="row">' + ui("close", "Vazge\xE7", "secondary") + '<a href="./" class="gold">Ayr\u0131l</a></div>';
     if (key === "last") {
       const h = s.history.at(-1);
       body = '<div class="row">' + h.plays.map((p) => '<div class="old ' + (p.seat === h.winner ? "win" : "") + '">' + face(p.card) + seatName(p.seat) + "</div>").join("") + "</div><p>" + (h.winner === 0 ? "Eli ald\u0131n" : seatName(h.winner) + " eli ald\u0131") + "</p>";
       const winning = h.plays.find((p) => p.seat === h.winner).card;
-      const reason = winning.suit === s.trump ? "En y\xFCksek koz" : "Koz at\u0131lmad\u0131 \xB7 En y\xFCksek " + elements[winning.suit].name + " kart\u0131";
-      body += "<p>" + reason + " \xB7 " + cardName(winning) + "</p>";
+      const reason = winning.suit === s.trump ? "En y\xFCksek koz" : "Koz at\u0131lmad\u0131 \xB7 En y\xFCksek " + pack.suits[winning.suit].name + " kart\u0131";
+      body += "<p>" + reason + " \xB7 " + pack.name(winning) + "</p>";
     }
     const layer = el("layer");
     layer.innerHTML = '<section role="dialog" aria-modal="true" aria-label="' + title + '">' + (result ? "" : ui("close", icon("close"), "nav close", "Kapat")) + "<h1>" + title + "</h1>" + body + "</section>";
@@ -1507,7 +1578,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
         const shrink = [0.12, 0.06, 0.67, 0.095][event.suit];
         dst.style.scale = String(1 + pull * 0.09 - burn * shrink);
         if (burn > 0) {
-          dst.style.filter = lighting[event.suit] + " brightness(" + (1 - burn * 0.79) + ")";
+          dst.style.filter = (board.dataset.style === "standard" ? "grayscale(1)" : lighting[event.suit]) + " brightness(" + (1 - burn * 0.79) + ")";
           dst.style.opacity = String(1 - burn * [0.61, 0.39, 0.94, 0.42][event.suit]);
         } else dst.style.removeProperty("filter");
         c.clearRect(0, 0, surface.width, surface.height);
@@ -1653,8 +1724,19 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   // src/loading.mjs
   var ready = /* @__PURE__ */ new Map();
   var hosted = art2["Ates-A"].startsWith("./assets/");
-  async function loadDeck(table) {
-    const ids = ["masa" + table, ...Object.keys(art2).filter((id) => !id.startsWith("impact-") && !id.startsWith("masa"))];
+  var idsFor = (style) => deck().map((c) => faceId(c, style));
+  async function prepare(id) {
+    if (ready.has(id)) return;
+    const img = new Image();
+    img.src = art2[id];
+    await img.decode();
+    ready.set(id, img);
+  }
+  async function warmDeck(style) {
+    if (hosted) await Promise.all(idsFor(style).map(prepare));
+  }
+  async function loadDeck(table, style) {
+    const ids = [.../* @__PURE__ */ new Set(["masa" + table, ...people.map((p) => p[1]), ...idsFor(style)])];
     const loader = document.createElement("div");
     loader.id = "deck-loading";
     loader.innerHTML = star + '<h1>Batak</h1><div>D\xF6rt Element</div><progress max="' + ids.length + '" value="0"></progress><span role="status">Kartlar haz\u0131rlan\u0131yor\u2026</span>';
@@ -1662,15 +1744,10 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const meter = loader.querySelector("progress");
     const status = loader.querySelector("span");
     const load = async (id) => {
-      if (!ready.has(id)) {
-        const img = new Image();
-        img.src = art2[id];
-        await img.decode();
-        ready.set(id, img);
-      }
+      await prepare(id);
       meter.value++;
     };
-    while (ready.size < ids.length) {
+    while (true) {
       meter.value = 0;
       const result = await Promise.allSettled(ids.map(load));
       if (result.every((r) => r.status === "fulfilled")) break;
@@ -2352,7 +2429,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
   }
 
   // src/main.mjs
-  var prefs = { table: 2, fast: false, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, sound: true };
+  var prefs = { table: 2, deck: "elements", fast: false, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, sound: true };
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem("batak.preferences.v1") || "{}"));
   } catch {
@@ -2363,6 +2440,13 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     } catch {
     }
   };
+  var entryUrl = new URL(location.href);
+  if (!online && hosted && entryUrl.searchParams.get("deste") === "iskambil") {
+    prefs.deck = "standard";
+    save();
+    entryUrl.searchParams.delete("deste");
+    history.replaceState(null, "", entryUrl);
+  }
   var effects = createEffects(el("magic"));
   var tone = createSound();
   var impact = createImpact(el("board"), createCutSound());
@@ -2536,6 +2620,29 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
       restart(true, selectedMode);
     }
   };
+  var pendingDeck = null;
+  async function selectDeck(button) {
+    const id = button.dataset.deck;
+    pendingDeck = id;
+    const picker = button.closest(".deck-picker");
+    const status = picker.querySelector("[role=status]");
+    status.textContent = "Kartlar haz\u0131rlan\u0131yor\u2026";
+    try {
+      await warmDeck(id);
+    } catch {
+      if (pendingDeck === id) status.textContent = "Y\xFCklenemedi. Tekrar dokun.";
+      return;
+    }
+    if (pendingDeck !== id) return;
+    prefs.deck = id;
+    save();
+    render(state, prefs, pick, exchange);
+    if (panel === "settings") {
+      const current = el("layer").querySelector(".deck-picker");
+      current.querySelector("[role=status]").textContent = "";
+      for (const b of current.querySelectorAll("[data-deck]")) b.setAttribute("aria-pressed", String(b.dataset.deck === id));
+    }
+  }
   var preferences = { speed: "fast", sound: "sound", effects: "fx" };
   el("board").addEventListener("click", (e) => {
     if (e.target === el("layer") && panel !== "result") {
@@ -2545,6 +2652,10 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     const button = e.target.closest("button");
     if (!button || button.disabled || panel && !el("layer").contains(button)) return;
     const { ui: ui2, bid, trump: trump2, card: card2, table, mode, take, undo } = button.dataset;
+    if (button.dataset.deck && panel === "settings") {
+      selectDeck(button);
+      return;
+    }
     if (mode && !online && panel === "settings") {
       selectedMode = mode;
       openPanel("settings");
@@ -2608,7 +2719,7 @@ section.settings-panel{padding:38px 54px 42px;text-align:left;border-radius:30px
     else if (mode) restart(true, mode);
     else update();
   }
-  if (hosted) loadDeck(prefs.table).then(boot);
+  if (hosted) loadDeck(prefs.table, prefs.deck).then(boot);
   else boot();
 })();
 </script></body></html>
