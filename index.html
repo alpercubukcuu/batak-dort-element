@@ -1523,11 +1523,22 @@ section a.gold{text-decoration:none}
   }
   function createMatch(players, publish, mode) {
     let s = deal({ mode }), revision = 0, timer2, deadline = 0, stopped = false;
-    function sync() {
+    const confirmed = players.map(() => 0);
+    let retry;
+    function ack(seat2, seen) {
+      if (seen === revision) confirmed[seat2] = seen;
+    }
+    function sync(missingOnly = false) {
+      clearTimeout(retry);
       if (stopped) return;
+      let waiting = false;
       players.forEach((p, i) => {
-        if (p) publish(i, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data: project(s, i, players) });
+        if (!p) return;
+        const missing = i > 0 && confirmed[i] !== revision;
+        if (missing) waiting = true;
+        if (!missingOnly || missing) publish(i, { kind: "game", revision, remaining: Math.max(0, deadline - Date.now()), data: project(s, i, players) });
       });
+      if (waiting) retry = setTimeout(() => sync(true), 3e3);
     }
     function advance2(move2) {
       apply(s, move2);
@@ -1562,9 +1573,10 @@ section a.gold{text-decoration:none}
       if (controller(s) === seat2 && s.phase !== "collect" && s.phase !== "result") schedule();
       else sync();
     }
-    return { start: schedule, move, changed, sync, stop() {
+    return { start: schedule, move, changed, sync, ack, stop() {
       stopped = true;
       clearTimeout(timer2);
+      clearTimeout(retry);
     } };
   }
 
@@ -1830,6 +1842,11 @@ section a.gold{text-decoration:none}
         playing = true;
         root.hidden = true;
         onGame(s, host, fresh, m.remaining);
+        if (!host) {
+          const receipt = { kind: "ack", revision };
+          if (relay) peer?.send(receipt);
+          else send(channel, receipt);
+        }
       }
     }
     function broadcastLobby() {
@@ -1865,6 +1882,7 @@ section a.gold{text-decoration:none}
             if (match) match.sync();
             else send(c, lobbyData());
           }
+          if (connections.get(seat2) === c && m.kind === "ack") match?.ack(seat2, m.revision);
           if (connections.get(seat2) === c && m.kind === "move") match?.move(seat2, m.revision, m.action);
           return;
         }
@@ -2067,6 +2085,7 @@ section a.gold{text-decoration:none}
       selection = [];
       clock.stop();
       gather.clear();
+      if (next2.history.length !== state.history.length || next2.round !== state.round) el("table").replaceChildren();
       impact.stop();
       if (panel === "result" || panel === "last" || next2.phase === "result" || controller(next2) === 0) {
         panel = null;
