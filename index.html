@@ -497,6 +497,84 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
 #hand .face.sending .card{transform:translateY(-42px)}
 .vertical #hand .face.sending .card{transform:translateY(-24px)}
 #action[aria-busy=true] button{opacity:.72;cursor:progress}
+
+/* Only the visible part of a seat is a target. Keep the hand and open cards free. */
+button.seat{pointer-events:none}
+button.seat .portrait,button.seat .name{pointer-events:auto}
+button.seat .portrait{position:relative}
+button.seat:focus-visible{outline:none}
+button.seat:focus-visible .portrait{outline:4px solid #fff0b1;outline-offset:6px}
+.cup-mark{display:grid;place-items:center;position:absolute;right:-14px;bottom:4px;width:34px;height:34px;border-radius:50%;border:1.8px solid #e7c17d;background:linear-gradient(145deg,#48334a,#181323 72%);color:#ffe5a5;box-shadow:0 2px 5px #100919aa}
+.cup-mark svg{width:72%}
+.vertical .cup-mark{width:40px;height:40px;right:-18px}
+.vertical[data-open="2"] .seat2 .name::after{content:'+';color:inherit;font-weight:800}
+.vertical[data-open="2"] .seat2 .portrait{pointer-events:none}
+#treat-stage{position:absolute;inset:0;pointer-events:none;z-index:19}
+[data-phase=result] #treat-stage{z-index:68}
+.treat-menu{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:660px;padding:16px 22px 13px;border-radius:26px;background:radial-gradient(ellipse at top,#432c42,#1d1727 76%);box-shadow:0 16px 40px #09051077,inset 0 0 0 5px #1d1520,inset 0 0 0 6px #c59b5c65;border:2px solid #ecc681;pointer-events:auto;z-index:5;animation:menu-up .14s ease-out}
+.treat-menu header,.treat-menu footer{display:flex;align-items:center;gap:17px}
+.treat-menu header{padding:0 3px 9px}
+.treat-menu header b{font:700 32px var(--serif);max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.treat-menu header span{color:#efcd97;font-size:21px}
+.treat-menu header button{margin-left:auto;font:36px/1 var(--serif);width:54px;height:52px}
+.treat-list{display:flex;gap:9px}
+.treat-list button{flex:1;min-width:0;border:1px solid #e1b37857;border-radius:15px;background:linear-gradient(#49354999,#140f20);font-size:21px;font-weight:650;display:grid;place-items:center;padding:7px 0 12px;gap:8px}
+.treat-list button:hover:not(:disabled),.treat-list button:focus-visible{background:linear-gradient(#775035,#3c2831);border-color:#ffda84}
+.treat-list svg{width:92px;height:90px}
+.treat-list button:disabled{opacity:.53}
+.treat-menu footer{justify-content:space-between;font-size:19px;color:#d2bed4}
+.treat-menu footer button{padding:17px 7px;color:#ffe3a9}
+.treat-menu footer span{padding-right:6px}
+.vertical .treat-menu{width:740px;top:48%}
+.vertical .treat-menu header b{font-size:38px}
+.vertical .treat-menu header button{width:80px;height:75px;font-size:49px}
+.vertical .treat-menu header span,.vertical .treat-menu footer{font-size:26px}
+.vertical .treat-list button{font-size:25px;padding:16px 0}
+.vertical .treat-list svg{width:107px;height:105px}
+.vertical .treat-menu footer button{padding-block:25px}
+.treat-fx{position:absolute;transform:translate(-50%,-50%);text-align:center;width:max-content;pointer-events:none;color:#fff2cb}
+button.treat-fx{z-index:2;pointer-events:auto}
+button.treat-fx .treat-arrival{pointer-events:auto}
+button.treat-fx .treat-sender{pointer-events:auto}
+
+.treat-arrival{display:grid;justify-items:center;gap:4px;animation:serve-in .43s cubic-bezier(.19,.74,.33,1.28) both,serve-out .32s 3.23s ease-in forwards}
+button.treat-fx .treat-arrival{animation-delay:0s,7.47s}
+.treat-arrival>svg{width:112px;height:108px;background:radial-gradient(ellipse,#241023a6,transparent 72%);overflow:visible}
+.treat-sender{font-size:19px;line-height:1.15;font-weight:650;border-radius:18px;padding:5px 13px;background:#1e1425f5;border:1px solid #d7ac68;max-width:180px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+button.treat-fx .treat-sender{background:#ffe4a6;color:#281522;max-width:300px}
+.vertical .treat-sender{font-size:23px}
+.vertical .treat-arrival>svg{width:126px;height:120px}
+.treat-receipt{font:600 19px/1.18 monospace;padding:14px 19px;display:grid;gap:4px;text-align:left;color:#48272a;background:linear-gradient(110deg,#ffe9bb,#fff6db 65%,#efce93);border-block:3px dashed #b88c56;box-shadow:0 6px 14px #0004;transform:rotate(-4deg)}
+.treat-receipt b{letter-spacing:1px;text-align:center;border-bottom:1px dashed #a78e66;padding-bottom:5px}
+.treat-receipt strong{border-top:1px dashed #a78e66;padding-top:5px}
+.treat-receipt i{color:#ad2824;text-align:right;font:italic bold 22px var(--serif);animation:ink .34s .44s both}
+.result-slip{left:calc(50% + 458px);top:48%;scale:1.12}
+.result-slip .treat-arrival{animation-delay:0s,4.13s}
+.result-slip .treat-sender{max-width:360px}
+.vertical .result-slip{left:50%;top:17%;scale:1.15}
+.order-bill{padding:12px 23px;border:1px solid #cb9d61;border-radius:22px;background:#392737;color:#ffe4a6;font-weight:650;font-size:23px}
+.order-bill:disabled{opacity:.65}
+.vertical .order-bill{font-size:28px}
+.treat-arrival :is(.glass,.rosary,.tassel,.bow,.fiddler,.smoke,.notes){transform-box:fill-box;transform-origin:center}
+.treat-arrival .steam,.treat-arrival .smoke,.treat-arrival .notes,.treat-arrival .bubbles{animation:wisp 1.25s ease-out 3}
+.treat-arrival .bubbles{animation-duration:.78s;animation-iteration-count:4}
+.treat-arrival .rosary,.treat-arrival .tassel{transform-origin:50% 0;animation:sway .87s ease-in-out 4}
+.treat-arrival .tassel{animation-delay:.14s}
+.treat-arrival .fiddler{transform-origin:50% 90%;animation:sway 1.05s ease-in-out 3}
+.treat-arrival .bow{animation:bowing .5s ease-in-out 6}
+[data-response=enjoy] .glass{animation:sip 1.5s .33s ease-in-out}
+[data-response=enjoy] .smoke,[data-response=return] .smoke{animation:ring 1.45s .2s 2}
+[data-response=return] .treat-arrival>svg{animation:sway .6s .4s 3}
+@keyframes menu-up{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}}
+@keyframes serve-in{from{transform:translateY(18px) scale(.56);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes serve-out{to{transform:translateY(-14px) scale(.88);opacity:0}}
+@keyframes wisp{0%{transform:translateY(7px);opacity:0}40%{opacity:.94}100%{transform:translate(3px,-12px);opacity:0}}
+@keyframes ring{0%{transform:scale(.6);opacity:0}33%{opacity:1}100%{transform:translate(18px,-24px) scale(2);opacity:0}}
+@keyframes sway{25%{transform:rotate(10deg)}75%{transform:rotate(-10deg)}}
+@keyframes bowing{0%,100%{transform:translate(-7px,6px)}50%{transform:translate(9px,-8px)}}
+@keyframes ink{from{transform:scale(1.55) rotate(-14deg);opacity:0}to{transform:rotate(-4deg);opacity:1}}
+@keyframes sip{40%,64%{transform:translateY(-15px) rotate(-28deg)}}
+@media(prefers-reduced-motion:reduce){#treat-stage *{animation:none!important}}
 </style></head>
 <body><main id="board" data-trump="">
 <div id="land"></div><div id="veil"></div><canvas id="magic" width="1440" height="810" aria-hidden="true"></canvas>
@@ -507,22 +585,110 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
 
 <script>const images={"Ates-10":"./assets/Ates-10.jpg","Ates-2":"./assets/Ates-2.jpg","Ates-3":"./assets/Ates-3.jpg","Ates-4":"./assets/Ates-4.jpg","Ates-5":"./assets/Ates-5.jpg","Ates-6":"./assets/Ates-6.jpg","Ates-7":"./assets/Ates-7.jpg","Ates-8":"./assets/Ates-8.jpg","Ates-9":"./assets/Ates-9.jpg","Ates-A":"./assets/Ates-A.jpg","Ates-J":"./assets/Ates-J.jpg","Ates-K":"./assets/Ates-K.jpg","Ates-Q":"./assets/Ates-Q.jpg","Buz-10":"./assets/Buz-10.jpg","Buz-2":"./assets/Buz-2.jpg","Buz-3":"./assets/Buz-3.jpg","Buz-4":"./assets/Buz-4.jpg","Buz-5":"./assets/Buz-5.jpg","Buz-6":"./assets/Buz-6.jpg","Buz-7":"./assets/Buz-7.jpg","Buz-8":"./assets/Buz-8.jpg","Buz-9":"./assets/Buz-9.jpg","Buz-A":"./assets/Buz-A.jpg","Buz-J":"./assets/Buz-J.jpg","Buz-K":"./assets/Buz-K.jpg","Buz-Q":"./assets/Buz-Q.jpg","Golge-10":"./assets/Golge-10.jpg","Golge-2":"./assets/Golge-2.jpg","Golge-3":"./assets/Golge-3.jpg","Golge-4":"./assets/Golge-4.jpg","Golge-5":"./assets/Golge-5.jpg","Golge-6":"./assets/Golge-6.jpg","Golge-7":"./assets/Golge-7.jpg","Golge-8":"./assets/Golge-8.jpg","Golge-9":"./assets/Golge-9.jpg","Golge-A":"./assets/Golge-A.jpg","Golge-J":"./assets/Golge-J.jpg","Golge-K":"./assets/Golge-K.jpg","Golge-Q":"./assets/Golge-Q.jpg","Karo-10":"./assets/Karo-10.jpg","Karo-2":"./assets/Karo-2.jpg","Karo-3":"./assets/Karo-3.jpg","Karo-4":"./assets/Karo-4.jpg","Karo-5":"./assets/Karo-5.jpg","Karo-6":"./assets/Karo-6.jpg","Karo-7":"./assets/Karo-7.jpg","Karo-8":"./assets/Karo-8.jpg","Karo-9":"./assets/Karo-9.jpg","Karo-A":"./assets/Karo-A.jpg","Karo-J":"./assets/Karo-J.jpg","Karo-K":"./assets/Karo-K.jpg","Karo-Q":"./assets/Karo-Q.jpg","Kupa-10":"./assets/Kupa-10.jpg","Kupa-2":"./assets/Kupa-2.jpg","Kupa-3":"./assets/Kupa-3.jpg","Kupa-4":"./assets/Kupa-4.jpg","Kupa-5":"./assets/Kupa-5.jpg","Kupa-6":"./assets/Kupa-6.jpg","Kupa-7":"./assets/Kupa-7.jpg","Kupa-8":"./assets/Kupa-8.jpg","Kupa-9":"./assets/Kupa-9.jpg","Kupa-A":"./assets/Kupa-A.jpg","Kupa-J":"./assets/Kupa-J.jpg","Kupa-K":"./assets/Kupa-K.jpg","Kupa-Q":"./assets/Kupa-Q.jpg","Maca-10":"./assets/Maca-10.jpg","Maca-2":"./assets/Maca-2.jpg","Maca-3":"./assets/Maca-3.jpg","Maca-4":"./assets/Maca-4.jpg","Maca-5":"./assets/Maca-5.jpg","Maca-6":"./assets/Maca-6.jpg","Maca-7":"./assets/Maca-7.jpg","Maca-8":"./assets/Maca-8.jpg","Maca-9":"./assets/Maca-9.jpg","Maca-A":"./assets/Maca-A.jpg","Maca-J":"./assets/Maca-J.jpg","Maca-K":"./assets/Maca-K.jpg","Maca-Q":"./assets/Maca-Q.jpg","Sinek-10":"./assets/Sinek-10.jpg","Sinek-2":"./assets/Sinek-2.jpg","Sinek-3":"./assets/Sinek-3.jpg","Sinek-4":"./assets/Sinek-4.jpg","Sinek-5":"./assets/Sinek-5.jpg","Sinek-6":"./assets/Sinek-6.jpg","Sinek-7":"./assets/Sinek-7.jpg","Sinek-8":"./assets/Sinek-8.jpg","Sinek-9":"./assets/Sinek-9.jpg","Sinek-A":"./assets/Sinek-A.jpg","Sinek-J":"./assets/Sinek-J.jpg","Sinek-K":"./assets/Sinek-K.jpg","Sinek-Q":"./assets/Sinek-Q.jpg","Yildirim-10":"./assets/Yildirim-10.jpg","Yildirim-2":"./assets/Yildirim-2.jpg","Yildirim-3":"./assets/Yildirim-3.jpg","Yildirim-4":"./assets/Yildirim-4.jpg","Yildirim-5":"./assets/Yildirim-5.jpg","Yildirim-6":"./assets/Yildirim-6.jpg","Yildirim-7":"./assets/Yildirim-7.jpg","Yildirim-8":"./assets/Yildirim-8.jpg","Yildirim-9":"./assets/Yildirim-9.jpg","Yildirim-A":"./assets/Yildirim-A.jpg","Yildirim-J":"./assets/Yildirim-J.jpg","Yildirim-K":"./assets/Yildirim-K.jpg","Yildirim-Q":"./assets/Yildirim-Q.jpg","impact-0":"./assets/impact-0.png","impact-1":"./assets/impact-1.png","impact-2":"./assets/impact-2.png","impact-3":"./assets/impact-3.png","masa0":"./assets/masa0.jpg","masa1":"./assets/masa1.jpg","masa2":"./assets/masa2.jpg"};
 (() => {
-  // src/exchange.mjs
-  var newExchange = () => ({ picked: [], discard: [] });
-  var remainingCards = (revealed, picked) => revealed.filter((c) => !picked.includes(c.id));
-  function validExchange(view, draft) {
-    const { picked, discard } = draft || {};
-    if (!Array.isArray(picked) || !Array.isArray(discard) || picked.length > view.revealed.length || discard.length > picked.length) return false;
-    const available = new Set(view.revealed.map((c) => c.id));
-    const own = new Set(view.hand.map((c) => c.id));
-    return new Set(picked).size === picked.length && new Set(discard).size === discard.length && picked.every((id) => available.has(id)) && discard.every((id) => own.has(id) && (!available.has(id) || picked.includes(id)));
+  // src/treats.mjs
+  var items = Object.freeze({ tea: "\xC7ay", hookah: "Nargile", beads: "Tespih", violin: "Kemanc\u0131", bill: "Adisyon" });
+  var cooldown = 5e3;
+  var replies = ["return", "enjoy", "bill"];
+  var drink = (item) => item === "tea" || item === "hookah";
+  var seated = (i, n) => Number.isInteger(i) && i >= 0 && i < n;
+  function validTreat(e, n, round) {
+    return e?.round === round && Number.isSafeInteger(e.id) && e.id > 0 && seated(e.from, n) && seated(e.to, n) && typeof e.item === "string" && Object.hasOwn(items, e.item) && (e.action === "enjoy" ? e.from === e.to && drink(e.item) : e.from !== e.to && (!e.action || replies.includes(e.action)));
   }
-  function finishExchange(view, { picked, discard } = newExchange()) {
-    const out2 = [...discard, ...remainingCards(view.revealed, picked).map((c) => c.id)];
-    const cost = (c) => c.rank + (c.suit === view.trump ? 20 : 0);
-    const candidates = view.hand.filter((c) => !out2.includes(c.id) && !picked.includes(c.id)).sort((a, b) => cost(a) - cost(b));
-    return { type: "bury", value: out2.concat(candidates.slice(0, view.revealed.length - out2.length).map((c) => c.id)) };
+  function createService(now = () => performance.now()) {
+    let serial2 = 0;
+    const last = [], offers = /* @__PURE__ */ new Map();
+    function accept(from, m, n, round) {
+      if (!seated(from, n) || m?.round !== round) return;
+      const time = now();
+      for (const [id, o] of offers) if (o.until <= time || o.round !== round) offers.delete(id);
+      if (m.reply !== void 0) {
+        const offer = offers.get(m.reply);
+        if (!offer || offer.to !== from || !replies.includes(m.action)) return;
+        offers.delete(m.reply);
+        return {
+          id: ++serial2,
+          round,
+          from,
+          to: m.action === "enjoy" ? from : offer.from,
+          item: m.action === "bill" ? "bill" : offer.item,
+          action: m.action,
+          reply: m.reply
+        };
+      }
+      if (!seated(m.to, n) || !m.to || typeof m.item !== "string" || !Object.hasOwn(items, m.item) || m.action) return;
+      if (time - last[from] < cooldown) return;
+      last[from] = time;
+      const event = { id: ++serial2, round, from, to: (from + m.to) % n, item: m.item };
+      if (drink(m.item)) offers.set(event.id, { ...event, until: time + 12e3 });
+      return event;
+    }
+    return { accept };
   }
+  function forViewer(event, seat2, n) {
+    const rotate = (i) => (i + n - seat2) % n;
+    return { ...event, from: rotate(event.from), to: rotate(event.to) };
+  }
+
+  // src/treat-art.mjs
+  var serial = 0;
+  var steam = '<g class="steam" fill="none" stroke="#fff3dc" stroke-width="2.7" opacity=".84"><path d="M42 29C32 19 49 19 42 9M53 26C62 17 48 15 56 4M64 29Q59 23 67 17"/></g>';
+  var shapes = {
+    tea: `<ellipse cx="53" cy="88" rx="44" ry="10" fill="#20121c" opacity=".65"/>
+  <path d="M7 80Q13 96 53 96T99 80" fill="url(#gold)"/>
+  <ellipse cx="53" cy="80" rx="46" ry="11" fill="#fff3de" stroke="#e1b26a" stroke-width="2"/>
+  <ellipse cx="53" cy="80" rx="38" ry="8" fill="#9c2526"/><ellipse cx="53" cy="79" rx="33" ry="6" fill="#ffebba"/>
+  <path d="M77 75L96 65L102 70L85 80Z" fill="#fffdf4" stroke="#d5b991"/>
+  <g class="glass">${steam}
+  <path d="M28 32C29 50 44 53 34 68Q27 83 53 84Q79 83 72 68C62 53 77 50 78 32Z" fill="#ffecd1" fill-opacity=".34" stroke="#fff7dc" stroke-width="2.8"/>
+  <path d="M32 40C36 52 45 53 36 69Q31 80 53 80T70 69C61 53 70 52 74 40Z" fill="url(#red)"/>
+  <ellipse cx="53" cy="40" rx="21" ry="4" fill="#f5901f"/><ellipse cx="53" cy="40" rx="18" ry="2.5" fill="#ab3012"/>
+  <path d="M39 44Q47 55 42 68M41 72L43 75" stroke="#fff3c2" opacity=".8" stroke-width="3" fill="none"/>
+  <ellipse cx="53" cy="32" rx="25" ry="4" stroke="#ffe6a1" stroke-width="2" fill="none"/>
+  <path d="M56 41L74 13" stroke="#fff0ca" stroke-width="3"/><path d="M70 19L77 9" stroke="url(#gold)" stroke-width="6"/></g>`,
+    hookah: `<ellipse cx="50" cy="94" rx="35" ry="5" fill="#160f16" opacity=".65"/>
+  <path d="M60 51C104 38 104 89 83 90S83 62 63 62M36 53C17 48 10 57 11 72Q15 96 39 88" stroke="#663931" stroke-width="8" fill="none"/>
+  <path d="M60 51C104 38 104 89 83 90S83 62 63 62M36 53C17 48 10 57 11 72Q15 96 39 88" stroke="#fac46b" stroke-width="4" stroke-dasharray="2 5" fill="none"/>
+  <path d="M22 52L11 30" stroke="url(#gold)" stroke-width="7"/><path d="M12 31L9 23" stroke="#fff3c9" stroke-width="4"/>
+  <path d="M40 56C41 70 19 71 27 88Q48 99 69 88C77 71 55 70 56 56Z" fill="url(#jade)" stroke="#f1bf76" stroke-width="2"/>
+  <path d="M29 76Q49 84 67 76M27 85Q49 94 69 85" stroke="#ffd683" stroke-width="2" fill="none"/>
+  <path d="M48 22V60M33 93H63M39 57H57" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M37 14H59L55 25H41Z" fill="url(#red)" stroke="#ffd37c" stroke-width="2"/>
+  <path d="M41 10H54" stroke="#ff9658" stroke-width="5"/>
+  <path d="M28 28H68Q48 41 28 28M48 35L58 44L48 54L38 44Z" fill="url(#gold)"/>
+  <g class="bubbles" fill="#ceffed"><circle cx="44" cy="79" r="3"/><circle cx="53" cy="74" r="2"/><circle cx="48" cy="68" r="1.5"/></g>
+  <g class="smoke" stroke="#f8eaff" stroke-width="2.5" fill="none"><ellipse cx="13" cy="15" rx="8" ry="3"/><ellipse cx="23" cy="6" rx="5" ry="2"/></g>`,
+    beads: `<g class="rosary"><path d="M56 11Q95 37 49 67Q-4 24 56 11" stroke="#fac170" stroke-width="3" fill="none"/>
+ ${Array.from({ length: 19 }, (_, i) => {
+      const a = i * 2 * Math.PI / 19, x = 50 + 26 * Math.sin(a) * (1 + 0.29 * Math.cos(a)), y = 38 - 28 * Math.cos(a);
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5.8" stroke="#5a2e1b" fill="url(#' + (i % 6 ? "amber" : "gold") + ')"/>';
+    }).join("")}
+ <path d="M50 64L55 71L51 79L45 71Z" fill="url(#gold)"/>
+ <g class="tassel"><path d="M50 77Q65 98 89 81" fill="none" stroke="#ffd07a" stroke-width="3"/>
+ <path d="M72 89Q81 86 91 70L101 84Q87 94 72 89" fill="url(#red)" stroke="#ffac58" stroke-width="2"/>
+ <circle cx="73" cy="89" r="5" fill="url(#gold)"/></g></g>`,
+    violin: `<g class="fiddler"><path d="M36 61Q7 70 14 90Q47 102 77 89L65 60Z" fill="#211828" stroke="#daa05b" stroke-width="2"/>
+ <path d="M33 60L47 91L59 61" fill="#fff0d3"/><path d="M36 65L56 72V63L37 72Z" fill="#c03a31"/>
+ <path d="M23 25Q14 8 36 10Q58 -3 70 19Q84 23 68 47L24 49Q7 34 23 25" fill="#342033" stroke="#e1a467" stroke-width="2"/>
+ <path d="M22 38Q12 34 17 47L24 51Q38 76 60 57Q70 48 66 27Q49 34 39 21Q33 36 22 32Z" fill="#ffbd81" stroke="#794030" stroke-width="1.8"/>
+ <path d="M29 38L38 34M52 34L60 37" stroke="#482331" stroke-width="3"/>
+ <path d="M30 43Q34 47 38 43M51 43Q55 47 59 43" fill="none" stroke="#492134" stroke-width="2.4"/>
+ <path d="M45 49Q39 46 35 51Q31 55 27 51Q33 63 45 54Q56 63 62 51Q55 54 53 50Q50 47 45 49" fill="#351c2a"/>
+ <path d="M77 77Q96 61 82 58" stroke="#ffc78e" stroke-width="9" fill="none"/>
+ <g transform="rotate(-18 64 64)"><path d="M64 58C58 60 57 49 48 56Q38 64 48 73C57 80 59 67 64 70C72 78 82 64 76 58Q71 53 64 58" fill="url(#red)" stroke="#ffcc69" stroke-width="2"/>
+ <path d="M60 64H97" stroke="#492024" stroke-width="5"/><path d="M53 62H95" stroke="#ffe3ac" stroke-width="1.4"/><circle cx="96" cy="64" r="4" fill="#edac51"/></g>
+ <g class="bow"><path d="M24 84L88 28" stroke="#542d22" stroke-width="5"/><path d="M24 83L88 27" stroke="#ffdc98" stroke-width="2.8"/><circle cx="28" cy="80" r="7" fill="#ffcc93"/></g></g>
+ <path class="notes" d="M85 21V9L100 6V18M85 21l-5 1M100 18l-5 1" stroke="#ffe998" stroke-width="4" fill="none"/>`,
+    bill: `<g class="slip"><path d="M21 7L28 11L35 7L42 11L49 7L56 11L63 7L70 11L77 7L84 11V92L77 88L70 92L63 88L56 92L49 88L42 92L35 88L28 92L21 88Z" fill="#fff0cc" stroke="#c88643" stroke-width="2"/>
+ <path d="M36 24H69M32 36H51M66 36H73M32 46H55M66 46H73M32 56H46M66 56H73M31 67H74" stroke="#744434" stroke-width="3"/>
+ <g class="stamp"><circle cx="70" cy="73" r="19" fill="#cb382e" stroke="#f6c680" stroke-width="3"/><path d="M62 73L68 79L80 65" fill="none" stroke="#ffe7bd" stroke-width="4"/></g></g>`
+  };
+  function prop(item) {
+    const id = "prop" + ++serial + "-";
+    const gradient = (name, colors) => '<linearGradient id="' + id + name + '" x2="95%" y2="35%">' + colors.map((c, i) => '<stop offset="' + i / (colors.length - 1) + '" stop-color="' + c + '"/>').join("") + "</linearGradient>";
+    const defs = gradient("gold", ["#a76021", "#fff2ad", "#df9a36", "#fff0a6"]) + gradient("red", ["#6a161a", "#e15c18", "#9e1e11", "#501523"]) + gradient("jade", ["#157581", "#4bf8cf", "#12777d", "#112f4e"]) + '<radialGradient id="' + id + 'amber" cx="32%" cy="23%" r="77%"><stop stop-color="#ffeba3"/><stop offset=".38" stop-color="#e88726"/><stop offset="1" stop-color="#82242a"/></radialGradient>';
+    return '<svg viewBox="0 0 106 102" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><defs>' + defs + "</defs>" + shapes[item].replaceAll("url(#", "url(#" + id) + "</svg>";
+  }
+  var cupMark = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9H17V13C17 20 5 20 5 13ZM17 10H19C23 10 21 15 17 15M4 20H20M9 6Q7 4 9 2M14 6Q12 4 14 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
   // src/rules.mjs
   var suits = ["Ates", "Buz", "Golge", "Yildirim"];
@@ -577,6 +743,307 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var getMode = (id) => Object.hasOwn(modes, id) ? modes[id] : classic;
   var openSeat = (s) => s.rules.paired && s.trump !== null ? partner(s.owner) : null;
   var controller = (s) => s.phase === "play" && s.turn === openSeat(s) ? s.owner : s.turn;
+
+  // src/standard.mjs
+  var standard = [
+    { name: "Kupa", file: "Kupa", ink: "#c91035", color: "#ff7182", path: "M50 94C43 83 3 59 3 30C3 3 35 -4 50 20C65 -4 97 3 97 30C97 59 57 83 50 94Z" },
+    { name: "Ma\xE7a", file: "Maca", ink: "#141724", color: "#efece5", path: "M50 2C41 17 4 38 4 60C4 85 34 89 46 70Q45 87 32 96H68Q55 87 54 70C66 89 96 85 96 60C96 38 59 17 50 2Z" },
+    { name: "Sinek", file: "Sinek", ink: "#141724", color: "#efece5", path: "M43 44C18 29 30 3 50 3S82 29 57 44C83 29 102 51 94 70C86 88 63 86 54 69Q55 88 68 96H32Q45 88 46 69C37 86 14 88 6 70C-2 51 17 29 43 44Z" },
+    { name: "Karo", file: "Karo", ink: "#c91035", color: "#ff7182", path: "M50 1Q68 29 90 50Q68 71 50 99Q32 71 10 50Q32 29 50 1Z" }
+  ];
+  var faceId = (c, style) => style === "standard" ? standard[c.suit].file + "-" + ranks[c.rank - 2] : c.id;
+  var standardOrder = [0, 1, 3, 2];
+  function standardHand(cards) {
+    const groups = standard.map(() => []);
+    for (const c of cards) groups[c.suit].push(c);
+    const present = standardOrder.filter((i) => groups[i].length);
+    if (present.length === 3) {
+      const [a, b, c] = present;
+      if (standard[a].ink === standard[b].ink) present.splice(1, 2, c, b);
+      else if (standard[b].ink === standard[c].ink) present.splice(0, 2, b, a);
+    }
+    return present.flatMap((i) => groups[i]);
+  }
+
+  // src/art.mjs
+  var art = Object.fromEntries(Object.entries(images).map(([id, data]) => {
+    if (data.startsWith("./assets/")) return [id, data];
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    return [id, URL.createObjectURL(new Blob([bytes], { type: id.startsWith("impact-") ? "image/png" : "image/jpeg" }))];
+  }));
+  var elements = [
+    { name: "Ate\u015F", color: "#ff7743", path: "M602 42 C295 110 406 317 249 338 Q206 345 189 293 C-50 638 133 889 507 901 C888 890 1052 618 857 369 C886 525 738 520 774 408 Q833 256 714 209 Q793 351 642 390 C555 400 424 225 602 42Z" },
+    { name: "Buz", color: "#70d9ff", path: "M480 50h64v158l91-90 44 44-135 135v145l126-72 48-185 62 18-34 125 135-77 32 56-135 77 127 34-16 62-184-49-127 73 127 73 184-49 16 62-127 34 135 77-32 56-135-77 34 125-62 18-48-185-126-72v145l135 135-44 44-91-90v158h-64V810l-91 90-44-44 135-135V576l-126 72-48 185-62-18 34-125-135 77-32-56 135-77-127-34 16-62 184 49 127-73-127-73-184 49-16-62 127-34-135-77 32-56 135 77-34-125 62-18 48 185 126 72V297L345 162l44-44 91 90z" },
+    { name: "G\xF6lge", color: "#d493ff", path: "M754 102 C494 4 124 220 110 505 C98 762 289 960 533 960 C724 960 899 826 934 630 C856 776 686 866 514 800 C363 742 273 584 280 430 C291 216 522 72 754 102Z" },
+    { name: "Y\u0131ld\u0131r\u0131m", color: "#ffd34a", path: "M485 86H864L571 478H899L138 1260 423 686H109Z" }
+  ];
+  var venues = ["Gece \u0130stasyonu", "M\xFCh\xFCr Bah\xE7esi", "G\xF6k Tap\u0131na\u011F\u0131"];
+  var people = [
+    ["Sen", "Ates-A", 0.57, 0.22],
+    ["Mira", "Golge-3", 0.545, 0.24],
+    ["Aras", "Yildirim-A", 0.5, 0.145],
+    ["Yuna", "Buz-A", 0.49, 0.215]
+  ];
+  function makeDeck(id, title, suits2) {
+    return {
+      id,
+      title,
+      suits: suits2,
+      order: id === "standard" ? standardOrder : suits2.map((_, i) => i),
+      arrange: id === "standard" ? standardHand : (cards) => cards,
+      image: (c) => art[faceId(c, id)],
+      name: (c) => suits2[c.suit].name + " " + ranks[c.rank - 2],
+      mark: (i) => {
+        const suit = suits2[i];
+        const bounds = id === "standard" ? "0 0 100 100" : i === 3 ? "0 0 1024 1340" : "0 0 1024 1024";
+        return `<svg aria-hidden="true" viewBox="${bounds}" class="sign" style="color:${suit.ink || suit.color}"><path fill="currentColor" d="${suit.path}"/></svg>`;
+      }
+    };
+  }
+  var decks = [makeDeck("elements", "Element", elements), makeDeck("standard", "\u0130skambil", standard)];
+  var getDeck = (id) => decks.find((d) => d.id === id) ?? decks[0];
+  var mark = decks[0].mark;
+  var lines = {
+    sound: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
+    effects: "M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5z M19 2v6m-3-3h6 M20 17v4m-2-2h4",
+    speed: "M3 6l7 6-7 6 M13 6l7 6-7 6",
+    bot: "M12 3v4 M10 3h4 M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2z M8 12v2m8-2v2 M1 12v4m22-4v4",
+    group: "M14 21v-2a6 6 0 0 0-12 0v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3a4 4 0 0 1 0 8m0 3q6 0 6 7",
+    leave: "M11 3H4v18h7 M9 12h13m-5-5 5 5-5 5",
+    tables: "M3 5h18v14H3z M3 16l6-6 4 4 3-3 5 5 M15 8h.1",
+    scores: "M8 3h8v5q0 6-4 6T8 8z M8 5H3q0 6 6 6 M16 5h5q0 6-6 6 M12 14v5 M7 21h10",
+    help: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12 12 14M12 17h.01",
+    settings: "M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8M7 4v4h5V4zM13 10v4h5v-4zM8 16v4h5v-4z",
+    close: "M5 5l14 14M19 5 5 19",
+    last: "M3 12a9 9 0 1 1 2 6M3 5v7h6M12 7v5l4 2",
+    stack: "M8 3h12v16H8zM4 6v15h12",
+    right: "M5 12h14m-6-6 6 6-6 6",
+    crown: "M2 6l5 4 5-7 5 7 5-4-3 12H5z M6 21h12"
+  };
+  var icon = (k) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' + lines[k] + '"/></svg>';
+  var star = '<svg viewBox="0 0 100 100" class="star">' + [0, 90, 180, 270].map((a) => '<path transform="rotate(' + a + ' 50 50)" fill="currentColor" fill-rule="evenodd" d="M50 1 66 26 50 46 34 26Z M50 12 43 26 50 38 57 26Z M70 30 92 8 79 32 57 43Z"/>').join("") + '<path d="M50 42 58 50 50 58 42 50Z" fill="currentColor"/></svg>';
+
+  // src/view-kit.mjs
+  var el = (id) => document.getElementById(id);
+  var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
+  var label = (txt) => `<div class="eyebrow">${txt}</div>`;
+  var roundLabel = (s) => "Tur " + s.round + " / " + s.rules.rounds;
+  function tableContext(s = {}, prefs2 = {}) {
+    const pack = getDeck(prefs2.deck);
+    const roster = s.players ? s.players.map((player, i) => {
+      if (player) return [player.name, ...people[player.avatar].slice(1)];
+      const seat2 = ((s.viewerSeat ?? 0) + i) % s.players.length;
+      const [name, ...portrait] = people[seat2];
+      return [name + " \xB7 Bot", ...portrait];
+    }) : people;
+    const seatName = (i) => roster[i][0];
+    const face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${pack.image(c)}" alt="${pack.name(c)}">`;
+    return { pack, roster, seatName, face };
+  }
+
+  // src/treat-ui.mjs
+  function createTreatUI({ board, game, prefs: prefs2, save: save2, send, tone: tone2 }) {
+    const stage = document.createElement("div");
+    stage.id = "treat-stage";
+    board.append(stage);
+    const local = createService(), shown = /* @__PURE__ */ new Map();
+    let picker, timer, layout, available = 0, context, lastId = 0;
+    const name = (i) => i === 0 ? "Sen" : tableContext(game(), prefs2).seatName(i).replace(" \xB7 Bot", "");
+    function close() {
+      if (!picker) return false;
+      clearTimeout(timer);
+      picker.remove();
+      picker = null;
+      return true;
+    }
+    function remove(node) {
+      if (picker?.dataset.offer === node.dataset.event) close();
+      clearTimeout(shown.get(node));
+      shown.delete(node);
+      node.remove();
+    }
+    function clear() {
+      close();
+      for (const node of shown.keys()) remove(node);
+    }
+    function reset() {
+      clear();
+      available = 0;
+    }
+    function update2() {
+      const s = game(), key = [s.rules.id, s.round, s.phase === "result"].join("/");
+      if (key !== context) {
+        clear();
+        context = key;
+      }
+      const next2 = [s.phase, board.dataset.open, board.dataset.mode].join("/");
+      if (shown.size && next2 !== layout) align();
+      layout = next2;
+    }
+    function align() {
+      if (!shown.size) return;
+      const bounds = board.getBoundingClientRect(), w = board.offsetWidth, h = board.offsetHeight;
+      const vertical = board.classList.contains("vertical");
+      const bidding = ["bid", "trump"].includes(board.dataset.phase);
+      const positions = [];
+      for (const node of shown.keys()) {
+        const seat2 = +node.dataset.to;
+        if (node.classList.contains("result-slip")) continue;
+        const target = board.querySelector(".seat" + seat2 + " .name");
+        if (!target) continue;
+        const r = target.getBoundingClientRect();
+        let x = (r.left + r.width / 2 - bounds.left) * w / bounds.width;
+        let y = (r.bottom - bounds.top) * h / bounds.height;
+        const wide = node.classList.contains("paper");
+        if (!seat2) {
+          x -= vertical ? 218 : 210;
+          y -= vertical ? 103 : 104;
+        } else if (x > w * 0.4 && x < w * 0.6 && !(vertical && bidding)) {
+          x += vertical ? wide ? 215 : 193 : 196;
+          y -= vertical ? 75 : 92;
+        } else {
+          y += vertical ? 88 : 79;
+        }
+        const edge = wide ? 146 : vertical ? 94 : 81;
+        positions.push([node, Math.min(w - edge, Math.max(edge, x)), Math.max(100, Math.min(h - 110, y))]);
+      }
+      for (const [node, x, y] of positions) {
+        node.style.left = x + "px";
+        node.style.top = y + "px";
+      }
+    }
+    function dispatch(m) {
+      const s = game(), req = { ...m, round: s.round };
+      close();
+      if (!m.reply) {
+        if (available > performance.now()) return;
+        available = performance.now() + cooldown;
+      }
+      if (s.players) send(req);
+      else receive(local.accept(0, req, s.rules.seats, s.round));
+    }
+    function menu(to, offer) {
+      close();
+      const box = document.createElement("div");
+      picker = box;
+      if (offer) box.dataset.offer = offer.id;
+      box.className = "treat-menu";
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", offer ? "\u0130krama kar\u015F\u0131l\u0131k ver" : "\u0130kram g\xF6nder");
+      const title = offer ? name(offer.from) + " \xB7 " + items[offer.item] : name(to);
+      const options = offer ? [["enjoy", "Keyfini \xE7\u0131kar", offer.item], ["return", "Geri g\xF6nder", offer.item], ["bill", "Hesab\u0131 g\xF6nder", "bill"]] : Object.entries(items).map(([item, label2]) => [item, label2, item]);
+      box.innerHTML = "<header><b>" + title + "</b><span>" + (offer ? "Yan\u0131tla" : "\u0130kram g\xF6nder") + '</span><button data-dismiss aria-label="Kapat">\xD7</button></header><div class="treat-list">' + options.map(([key, label2, item]) => "<button data-" + (offer ? "answer" : "item") + '="' + key + '">' + prop(item) + "<span>" + label2 + "</span></button>").join("") + '</div><footer><button data-mute aria-pressed="' + (prefs2.treats === false) + '"></button><span role="status"></span></footer>';
+      stage.append(box);
+      const muted = box.querySelector("[data-mute]");
+      const notice = box.querySelector("[role=status]");
+      function refresh() {
+        if (picker !== box) return;
+        clearTimeout(timer);
+        const left = offer ? 0 : Math.max(0, Math.ceil((available - performance.now()) / 1e3));
+        muted.textContent = prefs2.treats === false ? "\u0130kramlar\u0131 a\xE7" : "\u0130kramlar\u0131 gizle";
+        muted.setAttribute("aria-pressed", String(prefs2.treats === false));
+        notice.textContent = prefs2.treats === false ? "Gizli" : left ? left + " sn bekle" : "Herkes g\xF6r\xFCr";
+        for (const b of box.querySelectorAll(".treat-list button")) b.disabled = left > 0 || prefs2.treats === false;
+        if (left) timer = setTimeout(refresh, Math.max(50, available - performance.now() - (left - 1) * 1e3));
+      }
+      refresh();
+      box.onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b || b.disabled) return;
+        if (b.hasAttribute("data-mute")) {
+          prefs2.treats = prefs2.treats === false;
+          save2();
+          if (!prefs2.treats) for (const node of shown.keys()) remove(node);
+          if (offer) close();
+          else refresh();
+        } else if (b.dataset.item) dispatch({ item: b.dataset.item, to });
+        else if (b.dataset.answer) dispatch({ action: b.dataset.answer, reply: offer.id });
+        else close();
+      };
+    }
+    function receipt(s, e) {
+      const lost = s.phase === "result" && s.owner === e.to && s.delta[e.to] < 0;
+      return '<div class="treat-receipt"><b>MASA HESABI</b><span>2 \xD7 \xC7ay</span><span>1 \xD7 Nargile</span><span>1 \xD7 B\xFCy\xFCk konu\u015Fmak</span><strong>' + (lost ? "Tur puan\u0131  " + s.delta[e.to] : "Hesap sende!") + "</strong><i>" + (lost ? "Ge\xE7mi\u015F olsun" : "Afiyet olsun") + "</i></div>";
+    }
+    function receive(e) {
+      if (!e || e.id <= lastId) return;
+      lastId = e.id;
+      const s = game();
+      if (document.hidden || prefs2.treats === false || e.round !== s.round) return;
+      const result = s.phase === "result";
+      if (result && e.item !== "bill") return;
+      const respond = drink(e.item) && !e.action && e.to === 0;
+      const node = document.createElement(respond ? "button" : "div");
+      node.className = "treat-fx" + (e.item === "bill" ? " paper" : "") + (result ? " result-slip" : "");
+      node.dataset.treat = e.item;
+      node.dataset.to = e.to;
+      node.dataset.from = e.from;
+      node.dataset.event = e.id;
+      node.dataset.response = e.action || "";
+      node.setAttribute("aria-label", name(e.from) + " \u2192 " + name(e.to) + " \xB7 " + items[e.item] + (respond ? " \xB7 Yan\u0131tla" : ""));
+      const sender = name(e.from);
+      const label2 = e.action === "enjoy" ? "Afiyet olsun!" : e.action === "return" ? sender + " \xB7 \u0130ade" : sender;
+      node.innerHTML = '<div class="treat-arrival">' + (e.item === "bill" ? receipt(s, e) : prop(e.item)) + '<span class="treat-sender">' + label2 + (respond ? " \xB7 Yan\u0131tla" : result ? " \u2192 " + name(e.to) : "") + "</span></div>";
+      if (respond) node.onclick = () => menu(0, e);
+      for (const other of shown.keys()) {
+        if (result || +other.dataset.to === e.to || +other.dataset.event === e.reply) remove(other);
+      }
+      if (shown.size >= 2) remove([...shown.keys()].find((n) => n.tagName !== "BUTTON") || shown.keys().next().value);
+      stage.append(node);
+      shown.set(node, setTimeout(() => remove(node), respond ? 7800 : result ? 4500 : 3600));
+      align();
+      if (prefs2.sound) {
+        const notes = { tea: [1610, 2120], hookah: [128, 184, 132, 157], beads: [820, 620, 820], violin: [659, 622, 587, 494], bill: [215, 119] };
+        notes[e.item].forEach((hz, i) => tone2(hz, true, 0.12 + i * (e.item === "violin" ? 0.18 : 0.095), e.item));
+      }
+    }
+    function click(e) {
+      const t = e.target;
+      if (stage.contains(t)) return true;
+      const seat2 = t.closest("[data-serve]");
+      if (seat2) {
+        menu(+seat2.dataset.serve);
+        return true;
+      }
+      close();
+      if (t.closest("[data-bill]")) {
+        const b = t.closest("[data-bill]");
+        if (available > performance.now()) {
+          b.textContent = "Biraz bekle \xB7 " + Math.ceil((available - performance.now()) / 1e3) + " sn";
+          setTimeout(() => {
+            if (b.isConnected) b.textContent = "Adisyon g\xF6nder";
+          }, available - performance.now());
+        } else {
+          dispatch({ item: "bill", to: game().owner });
+          b.textContent = "Adisyon istendi";
+          b.disabled = true;
+        }
+        return true;
+      }
+      return false;
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clear();
+    });
+    return { click, close, clear, reset, receive, update: update2, align };
+  }
+
+  // src/exchange.mjs
+  var newExchange = () => ({ picked: [], discard: [] });
+  var remainingCards = (revealed, picked) => revealed.filter((c) => !picked.includes(c.id));
+  function validExchange(view, draft) {
+    const { picked, discard } = draft || {};
+    if (!Array.isArray(picked) || !Array.isArray(discard) || picked.length > view.revealed.length || discard.length > picked.length) return false;
+    const available = new Set(view.revealed.map((c) => c.id));
+    const own = new Set(view.hand.map((c) => c.id));
+    return new Set(picked).size === picked.length && new Set(discard).size === discard.length && picked.every((id) => available.has(id)) && discard.every((id) => own.has(id) && (!available.has(id) || picked.includes(id)));
+  }
+  function finishExchange(view, { picked, discard } = newExchange()) {
+    const out2 = [...discard, ...remainingCards(view.revealed, picked).map((c) => c.id)];
+    const cost = (c) => c.rank + (c.suit === view.trump ? 20 : 0);
+    const candidates = view.hand.filter((c) => !out2.includes(c.id) && !picked.includes(c.id)).sort((a, b) => cost(a) - cost(b));
+    return { type: "bury", value: out2.concat(candidates.slice(0, view.revealed.length - out2.length).map((c) => c.id)) };
+  }
 
   // src/game.mjs
   var next = (s, i) => (i + 1) % s.hands.length;
@@ -838,7 +1305,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   <path d="M26 0Q38 9 52 9V30Q52 50 26 64Q0 50 0 30V9Q14 9 26 0Z" fill="${base}" stroke="${edge}" stroke-width="3"/>
   <path d="M26 7Q38 14 46 14V30Q46 46 26 57Z" fill="${edge}" opacity=".26"/>
   <path d="m26 14 5 12 11 5-11 4-5 13-5-13-11-4 11-5z" fill="${edge}"/></g>`;
-  var art = {
+  var art2 = {
     classic: [-29, 29, 0].map(fanCard).join(""),
     buried: `<g stroke="#a7f7e4" stroke-width="3" stroke-linejoin="round">
     <path fill="#163346" d="m14 48 46-19 46 19v15L60 83 14 63z"/>
@@ -849,7 +1316,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     <path fill="#e1fff6" stroke="none" d="M54 9h6v39L42 31h12z"/></g>`,
     teams: shield(10, 10, -14, "#4d3875", "#c0a6ff") + shield(56, 17, 14, "#713961", "#ffbedb")
   };
-  var modeIcon = (id) => `<svg class="mode-icon ${id}" aria-hidden="true" viewBox="0 0 120 90" stroke-linecap="round">${art[id]}</svg>`;
+  var modeIcon = (id) => `<svg class="mode-icon ${id}" aria-hidden="true" viewBox="0 0 120 90" stroke-linecap="round">${art2[id]}</svg>`;
   var modeCount = (m) => m.id === "teams" ? "2 \xD7 2" : m.seats + " ki\u015Fi";
   var modeTile = (m) => `${modeIcon(m.id)}<strong>${m.name}</strong><small>${modeCount(m)}</small>`;
   var modeDescription = {
@@ -857,98 +1324,6 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     buried: "\u0130haleyi kazan\u0131rsan ortadaki 4 karttan istediklerini al, yerine ayn\u0131 say\u0131da kart g\xF6m.",
     teams: "\u0130ki\u015Ferli tak\u0131mlarla oyna. \u0130haleyi kazan\u0131rsan orta\u011F\u0131n\u0131n a\xE7\u0131k kartlar\u0131n\u0131 da sen oynars\u0131n."
   };
-
-  // src/standard.mjs
-  var standard = [
-    { name: "Kupa", file: "Kupa", ink: "#c91035", color: "#ff7182", path: "M50 94C43 83 3 59 3 30C3 3 35 -4 50 20C65 -4 97 3 97 30C97 59 57 83 50 94Z" },
-    { name: "Ma\xE7a", file: "Maca", ink: "#141724", color: "#efece5", path: "M50 2C41 17 4 38 4 60C4 85 34 89 46 70Q45 87 32 96H68Q55 87 54 70C66 89 96 85 96 60C96 38 59 17 50 2Z" },
-    { name: "Sinek", file: "Sinek", ink: "#141724", color: "#efece5", path: "M43 44C18 29 30 3 50 3S82 29 57 44C83 29 102 51 94 70C86 88 63 86 54 69Q55 88 68 96H32Q45 88 46 69C37 86 14 88 6 70C-2 51 17 29 43 44Z" },
-    { name: "Karo", file: "Karo", ink: "#c91035", color: "#ff7182", path: "M50 1Q68 29 90 50Q68 71 50 99Q32 71 10 50Q32 29 50 1Z" }
-  ];
-  var faceId = (c, style) => style === "standard" ? standard[c.suit].file + "-" + ranks[c.rank - 2] : c.id;
-  var standardOrder = [0, 1, 3, 2];
-  function standardHand(cards) {
-    const groups = standard.map(() => []);
-    for (const c of cards) groups[c.suit].push(c);
-    const present = standardOrder.filter((i) => groups[i].length);
-    if (present.length === 3) {
-      const [a, b, c] = present;
-      if (standard[a].ink === standard[b].ink) present.splice(1, 2, c, b);
-      else if (standard[b].ink === standard[c].ink) present.splice(0, 2, b, a);
-    }
-    return present.flatMap((i) => groups[i]);
-  }
-
-  // src/art.mjs
-  var art2 = Object.fromEntries(Object.entries(images).map(([id, data]) => {
-    if (data.startsWith("./assets/")) return [id, data];
-    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-    return [id, URL.createObjectURL(new Blob([bytes], { type: id.startsWith("impact-") ? "image/png" : "image/jpeg" }))];
-  }));
-  var elements = [
-    { name: "Ate\u015F", color: "#ff7743", path: "M602 42 C295 110 406 317 249 338 Q206 345 189 293 C-50 638 133 889 507 901 C888 890 1052 618 857 369 C886 525 738 520 774 408 Q833 256 714 209 Q793 351 642 390 C555 400 424 225 602 42Z" },
-    { name: "Buz", color: "#70d9ff", path: "M480 50h64v158l91-90 44 44-135 135v145l126-72 48-185 62 18-34 125 135-77 32 56-135 77 127 34-16 62-184-49-127 73 127 73 184-49 16 62-127 34 135 77-32 56-135-77 34 125-62 18-48-185-126-72v145l135 135-44 44-91-90v158h-64V810l-91 90-44-44 135-135V576l-126 72-48 185-62-18 34-125-135 77-32-56 135-77-127-34 16-62 184 49 127-73-127-73-184 49-16-62 127-34-135-77 32-56 135 77-34-125 62-18 48 185 126 72V297L345 162l44-44 91 90z" },
-    { name: "G\xF6lge", color: "#d493ff", path: "M754 102 C494 4 124 220 110 505 C98 762 289 960 533 960 C724 960 899 826 934 630 C856 776 686 866 514 800 C363 742 273 584 280 430 C291 216 522 72 754 102Z" },
-    { name: "Y\u0131ld\u0131r\u0131m", color: "#ffd34a", path: "M485 86H864L571 478H899L138 1260 423 686H109Z" }
-  ];
-  var venues = ["Gece \u0130stasyonu", "M\xFCh\xFCr Bah\xE7esi", "G\xF6k Tap\u0131na\u011F\u0131"];
-  var people = [
-    ["Sen", "Ates-A", 0.57, 0.22],
-    ["Mira", "Golge-3", 0.545, 0.24],
-    ["Aras", "Yildirim-A", 0.5, 0.145],
-    ["Yuna", "Buz-A", 0.49, 0.215]
-  ];
-  function makeDeck(id, title, suits2) {
-    return {
-      id,
-      title,
-      suits: suits2,
-      order: id === "standard" ? standardOrder : suits2.map((_, i) => i),
-      arrange: id === "standard" ? standardHand : (cards) => cards,
-      image: (c) => art2[faceId(c, id)],
-      name: (c) => suits2[c.suit].name + " " + ranks[c.rank - 2],
-      mark: (i) => {
-        const suit = suits2[i];
-        const bounds = id === "standard" ? "0 0 100 100" : i === 3 ? "0 0 1024 1340" : "0 0 1024 1024";
-        return `<svg aria-hidden="true" viewBox="${bounds}" class="sign" style="color:${suit.ink || suit.color}"><path fill="currentColor" d="${suit.path}"/></svg>`;
-      }
-    };
-  }
-  var decks = [makeDeck("elements", "Element", elements), makeDeck("standard", "\u0130skambil", standard)];
-  var getDeck = (id) => decks.find((d) => d.id === id) ?? decks[0];
-  var mark = decks[0].mark;
-  var lines = {
-    sound: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
-    effects: "M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5z M19 2v6m-3-3h6 M20 17v4m-2-2h4",
-    speed: "M3 6l7 6-7 6 M13 6l7 6-7 6",
-    bot: "M12 3v4 M10 3h4 M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2z M8 12v2m8-2v2 M1 12v4m22-4v4",
-    group: "M14 21v-2a6 6 0 0 0-12 0v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3a4 4 0 0 1 0 8m0 3q6 0 6 7",
-    leave: "M11 3H4v18h7 M9 12h13m-5-5 5 5-5 5",
-    tables: "M3 5h18v14H3z M3 16l6-6 4 4 3-3 5 5 M15 8h.1",
-    scores: "M8 3h8v5q0 6-4 6T8 8z M8 5H3q0 6 6 6 M16 5h5q0 6-6 6 M12 14v5 M7 21h10",
-    help: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M9 9a3 3 0 1 1 4.6 2.5Q12 12 12 14M12 17h.01",
-    settings: "M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8M7 4v4h5V4zM13 10v4h5v-4zM8 16v4h5v-4z",
-    close: "M5 5l14 14M19 5 5 19",
-    last: "M3 12a9 9 0 1 1 2 6M3 5v7h6M12 7v5l4 2",
-    stack: "M8 3h12v16H8zM4 6v15h12",
-    right: "M5 12h14m-6-6 6 6-6 6",
-    crown: "M2 6l5 4 5-7 5 7 5-4-3 12H5z M6 21h12"
-  };
-  var icon = (k) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' + lines[k] + '"/></svg>';
-  var star = '<svg viewBox="0 0 100 100" class="star">' + [0, 90, 180, 270].map((a) => '<path transform="rotate(' + a + ' 50 50)" fill="currentColor" fill-rule="evenodd" d="M50 1 66 26 50 46 34 26Z M50 12 43 26 50 38 57 26Z M70 30 92 8 79 32 57 43Z"/>').join("") + '<path d="M50 42 58 50 50 58 42 50Z" fill="currentColor"/></svg>';
-
-  // src/view-kit.mjs
-  var el = (id) => document.getElementById(id);
-  var ui = (key, body, cls = "", label2 = "") => `<button data-ui="${key}" class="${cls}" ${label2 ? 'aria-label="' + label2 + '" title="' + label2 + '"' : ""}>${body}</button>`;
-  var label = (txt) => `<div class="eyebrow">${txt}</div>`;
-  var roundLabel = (s) => "Tur " + s.round + " / " + s.rules.rounds;
-  function tableContext(s = {}, prefs2 = {}) {
-    const pack = getDeck(prefs2.deck);
-    const roster = s.players ? s.players.map((p, i) => p ? [p.name, ...people[p.avatar].slice(1)] : [people[i][0] + " \xB7 Bot", ...people[i].slice(1)]) : people;
-    const seatName = (i) => roster[i][0];
-    const face = (c, cls = "") => `<img draggable="false" class="card ${cls}" src="${pack.image(c)}" alt="${pack.name(c)}">`;
-    return { pack, roster, seatName, face };
-  }
 
   // src/guide.mjs
   function guide(s) {
@@ -1004,11 +1379,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       body = label(roundLabel(s)) + standings(s, result, seatName);
       if (!s.rules.paired && s.winners.length > 1) body += "<p>" + s.winners.map(seatName).join(" \xB7 ") + "</p>";
       if (s.owner !== null) body += "<p>\u0130hale \xB7 " + seatName(s.owner) + " \xB7 " + s.bid + " el" + (s.trump !== null ? " \xB7 " + pack.suits[s.trump].name : "") + "</p>";
+      if (result && s.owner > 0 && s.delta[s.owner] < 0 && prefs2.treats !== false) body += '<button data-bill class="order-bill">Adisyon g\xF6nder</button>';
       if (result) body += '<div class="row">' + ui("last", icon("last") + " Son eli g\xF6r", "secondary") + (s.guest ? "" : ui("next", s.winners.length ? "Yeni ma\xE7" : "Sonraki tur", "gold")) + "</div>";
       if (result && s.guest) body += '<p>Masa sahibi bekleniyor.</p><a class="room-exit" href="./">Masadan ayr\u0131l</a>';
     }
     if (key === "tables") {
-      const choices2 = venues.map((name, i) => `<button data-table="${i}" class="venue" aria-pressed="${prefs2.table === i}"><img draggable="false" alt="" src="${art2["masa" + i]}"><span>${name}</span></button>`).join("");
+      const choices2 = venues.map((name, i) => `<button data-table="${i}" class="venue" aria-pressed="${prefs2.table === i}"><img draggable="false" alt="" src="${art["masa" + i]}"><span>${name}</span></button>`).join("");
       body = `<div class="venue-picker" role="group" aria-label="Masa g\xF6r\xFCn\xFCm\xFC">
       <h3>Masa g\xF6r\xFCn\xFCm\xFC</h3><div class="venue-grid">${choices2}</div></div>
       ${deckPicker(pack)}
@@ -1076,9 +1452,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       info = total + (i % 2 === v.owner % 2 ? " / " + v.bid : "") + " el";
     }
     if (v.phase === "collect" && active) info = "Eli ald\u0131";
-    return `<div class="seat seat${i} ${active ? "active" : ""}">
-    <div class="portrait" style="background-image:url('${art2[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : ""}</div>
-    <div class="name">${v.owner === i ? icon("crown") : ""}${v.paired && i === partner(0) ? "E\u015Fin \xB7 " : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></div>`;
+    const tag = i ? "button" : "div";
+    return `<${tag} ${i ? 'data-serve="' + i + '" aria-label="' + name + ' \xB7 \u0130kram g\xF6nder" title="\u0130kram g\xF6nder"' : ""} class="seat seat${i} ${active ? "active" : ""}">
+    <div class="portrait" style="background-image:url('${art[id]}');background-position:${(x * 400 - 50) / 3}% ${(y * 600 - 50) / 5}%">${i === 0 ? '<span id="seconds" role="timer" aria-label="Kalan saniye"></span>' : '<span class="cup-mark">' + cupMark + "</span>"}</div>
+    <div class="name">${v.owner === i ? icon("crown") : ""}${v.paired && i === partner(0) ? "E\u015Fin \xB7 " : ""}${name}${info ? "<span>" + info + "</span>" : ""}</div></${tag}>`;
   }
   function backs(n, i) {
     const cards = Array.from({ length: n }, (_, j) => {
@@ -1229,7 +1606,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
   }
   function showVenue(index) {
-    el("land").style.backgroundImage = 'url("' + art2["masa" + index] + '")';
+    el("land").style.backgroundImage = 'url("' + art["masa" + index] + '")';
   }
   function render(s, prefs2, pick2, exchange2 = { picked: [], discard: [] }) {
     const context = tableContext(s, prefs2);
@@ -1460,7 +1837,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       clearTimeout(timeout);
       finish();
     };
-    img.src = art2["impact-" + i];
+    img.src = art["impact-" + i];
     return { cells, ready: ready2 };
   }
   var frames = [];
@@ -1746,21 +2123,28 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   function createSound() {
     let context;
-    return (note, enabled) => {
+    return (note, enabled, delay = 0, item) => {
       if (!enabled || !window.AudioContext) return;
       context ??= new AudioContext();
       if (context.state === "suspended") context.resume().catch(() => {
       });
       const osc = context.createOscillator(), volume = context.createGain();
-      const now = context.currentTime;
-      osc.frequency.value = note;
-      osc.type = "sine";
+      const now = context.currentTime + delay;
+      const bowed = item === "violin";
+      const length = bowed ? 0.31 : item === "beads" ? 0.055 : item === "tea" ? 0.33 : 0.18;
+      osc.type = bowed || item === "beads" ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(note, now);
+      if (item === "hookah") osc.frequency.exponentialRampToValueAtTime(note * 2.2, now + 0.082);
+      if (item === "bill") osc.frequency.exponentialRampToValueAtTime(50, now + 0.09);
+      if (bowed) osc.frequency.linearRampToValueAtTime(note * 0.982, now + 0.22);
       osc.connect(volume);
       volume.connect(context.destination);
-      volume.gain.setValueAtTime(0.045, now);
-      volume.gain.exponentialRampToValueAtTime(1e-4, now + 0.18);
-      osc.start();
-      osc.stop(now + 0.19);
+      volume.gain.setValueAtTime(item ? 1e-4 : 0.045, now);
+      if (item) volume.gain.linearRampToValueAtTime(item === "tea" ? 0.022 : 0.037, now + (bowed ? 0.045 : 5e-3));
+      if (bowed) volume.gain.linearRampToValueAtTime(0.025, now + 0.15);
+      volume.gain.exponentialRampToValueAtTime(1e-4, now + length);
+      osc.start(now);
+      osc.stop(now + length + 0.01);
     };
   }
   function createCutSound() {
@@ -1830,12 +2214,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
 
   // src/loading.mjs
   var ready = /* @__PURE__ */ new Map();
-  var hosted = art2["Ates-A"].startsWith("./assets/");
+  var hosted = art["Ates-A"].startsWith("./assets/");
   var idsFor = (style) => deck().map((c) => faceId(c, style));
   async function prepare(id) {
     if (ready.has(id)) return;
     const img = new Image();
-    img.src = art2[id];
+    img.src = art[id];
     await img.decode();
     ready.set(id, img);
   }
@@ -1930,9 +2314,9 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
 
   // src/snapshots.mjs
   function createStream() {
-    let serial = 0, last, confirmed = false;
+    let serial2 = 0, last, confirmed = false;
     function encode({ data, ...header }) {
-      const frame = ++serial;
+      const frame = ++serial2;
       const prev = last;
       const incremental = confirmed && prev && header.revision === prev.revision + 1 && data.round === prev.data.round && data.mode === prev.data.mode;
       last = { frame, revision: header.revision, data: { ...data, hand: data.hand?.slice(), exposed: data.exposed?.slice() } };
@@ -2032,6 +2416,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       bid: s.bid,
       trump: s.trump,
       broken: s.broken,
+      viewerSeat: seat2,
       players: rotate(players),
       scores: rotate(s.scores),
       bids: rotate(s.bids),
@@ -2077,8 +2462,11 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     if (v.exchange) {
       check(bury2 && v.owner === 0 && validExchange({ revealed, hand: v.hand.map(checkedCard) }, v.exchange));
     }
+    const viewerSeat = v.viewerSeat ?? (v.round - 2 - v.dealer + 2 * seats) % seats;
+    check(seat2(viewerSeat));
     return {
       ...v,
+      viewerSeat,
       players: v.players.map(profile),
       rules,
       size,
@@ -2097,12 +2485,12 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   }
   var avatar = (i) => {
     const [, id, x, y] = people[i];
-    return '<span class="room-avatar" style="background-image:url(' + art2[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
+    return '<span class="room-avatar" style="background-image:url(' + art[id] + ");background-position:" + (x * 400 - 50) / 3 + "% " + (y * 600 - 50) / 5 + '%"></span>';
   };
   function createRoomView(host2, home) {
     const root = document.createElement("div");
     root.id = "room";
-    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art2.masa2 + ")";
+    root.style.backgroundImage = "linear-gradient(#10091cac,#0e0b18d4),url(" + art.masa2 + ")";
     document.body.append(root);
     const get = (selector) => root.querySelector(selector);
     const button = (id, label2) => '<button id="' + id + '" class="room-gold">' + label2 + "</button>";
@@ -2687,13 +3075,14 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var roomId = url.hash.slice(1);
   var host = !roomId;
   var relay = url.searchParams.get("oda") === "2" || host && !url.searchParams.has("direct");
-  function enterRoom(onGame, { onStatus, onReject, effects: effects2 = () => true } = {}) {
+  function enterRoom(onGame, { onTreat, onStatus, onReject, effects: effects2 = () => true } = {}) {
     const view = createRoomView(host, url.pathname);
     let rules = getMode(url.searchParams.get("mod"));
     const players = Array(rules.seats).fill(null);
     let match, invite, deadline, closed = false, playing = false, revision = 0;
     let lobbyVersion = 0, lobbyRetry;
     const streams = Array.from({ length: 4 }, createStream);
+    const service = createService();
     let previousFrame;
     const awaitingLobby = /* @__PURE__ */ new Set();
     const seats = createSeats(players, {
@@ -2706,6 +3095,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       },
       message(seat2, m, c) {
         if (closed) return;
+        if (m.kind === "treat") return serve(seat2, m);
         if (m.kind === "lobbyAck" && m.version === lobbyVersion) awaitingLobby.delete(c);
         if (m.kind === "join" || m.kind === "sync") {
           streams[seat2].reset();
@@ -2766,6 +3156,15 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (seat2 === 0) receive(m);
       else send(seats.connection(seat2), m.kind === "game" ? streams[seat2].encode(m) : m);
     }
+    function serve(sender, m) {
+      if (!host || !playing || closed) return;
+      const event = service.accept(sender, m, players.length, previousFrame.data.round);
+      if (!event) return;
+      players.forEach((p, i) => {
+        if (p && i) send(seats.connection(i), { kind: "treat", ...forViewer(event, i, players.length) });
+      });
+      onTreat?.(event);
+    }
     function pairWith(i) {
       if (host && seats.pair(i, rules)) broadcastLobby();
     }
@@ -2782,6 +3181,10 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
     function receive(m) {
       if (closed) return;
+      if (m.kind === "treat") {
+        if (playing && !host && validTreat(m, players.length, previousFrame.data.round)) onTreat?.(m);
+        return;
+      }
       if (m.kind === "rejected" && m.revision === revision) {
         outbox.clear();
         onReject?.();
@@ -2854,6 +3257,11 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
       if (!e.persisted) stop();
     });
     return {
+      treat(m) {
+        if (closed || !playing) return;
+        if (host) serve(0, m);
+        else toHost({ ...m, kind: "treat" });
+      },
       sync() {
         if (!host && playing && !closed) toHost({ kind: "sync" });
       },
@@ -3000,16 +3408,18 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var tone = createSound();
   var impact = createImpact(el("board"), createCutSound());
   var gather = createGather(el("board"));
-  observeBoard(el("board"), () => {
-    impact.realign();
-    gather.realign();
-  });
   var state = deal();
   var pick = state.rules.min;
   var panel = null;
   var loading = hosted;
   var room;
   var connected = false;
+  var treats = createTreatUI({ board: el("board"), game: () => state, prefs, save, send: (m) => room?.treat(m), tone });
+  observeBoard(el("board"), () => {
+    impact.realign();
+    gather.realign();
+    treats.align();
+  });
   var connection = online ? createConnectionUI(el("board"), () => room?.sync()) : null;
   var exchange = newExchange();
   var selectedMode;
@@ -3031,6 +3441,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
   var redraw = () => {
     render(state, prefs, pick, exchange);
     connection?.paint();
+    treats.update();
   };
   var appearance = appearanceControls({
     prefs,
@@ -3045,6 +3456,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
   });
   function setPanel(key) {
+    if (key) treats.close();
     panel = key;
     el("layer").hidden = !key;
     for (const child of el("board").children) if (child !== el("layer")) child.inert = !!key;
@@ -3122,6 +3534,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     else update();
   }
   function restart(fresh, mode = state.rules.id) {
+    treats.reset();
     exchange = newExchange();
     clock.stop();
     state = fresh ? deal({ mode }) : nextDeal(state);
@@ -3162,6 +3575,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     }
   };
   el("board").addEventListener("click", (e) => {
+    if (treats.click(e)) return;
     if (e.target === el("layer") && panel !== "result") {
       openPanel(null);
       return;
@@ -3206,6 +3620,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     if (card2) advance({ type: "play", value: card2 });
   });
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && treats.close()) return;
     if (!loading && (!online || connected) && e.key === "Escape" && panel !== "result") openPanel(panel ? null : "settings");
   });
   document.addEventListener("visibilitychange", () => {
@@ -3215,6 +3630,7 @@ section.appearance-panel{width:min(1110px,calc(100% - 38px));padding-bottom:34px
     loading = false;
     const mode = new URLSearchParams(location.search).get("mod");
     if (online) room = enterRoom(receiveTable, {
+      onTreat: treats.receive,
       onStatus: connection.status,
       onReject: connection.clear,
       effects: () => prefs.fx
